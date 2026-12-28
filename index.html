@@ -36,7 +36,19 @@ button:disabled{opacity:.4}
 #card label{font-size:13px;color:var(--dim)}
 #card input{margin:4px 0}
 #card small{display:block;color:var(--dim);font-size:13px;margin-bottom:12px}
-#card button{width:100%;min-height:46px}
+#card #cdone{width:100%;min-height:46px}
+.fact{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.fact button{min-height:40px;padding-inline:10px;flex:none}
+#log .fact{display:block;color:var(--brass);font-style:italic}
+#games{position:fixed;inset:0;overflow-y:auto;background:var(--room);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px))}
+#games>div{max-width:488px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#games h1{font:600 28px/1.1 var(--display);margin:0}
+#games h2{font:600 16px var(--body);margin:14px 0 0}
+#games p{margin:0;color:var(--dim);font-size:14px;line-height:1.4}
+#games button{min-height:46px}
+#gopened{display:flex;flex-direction:column;gap:10px;border:1px solid #6a5759;border-radius:10px;padding:12px}
+#gnote{color:var(--brass)!important}
+#gnote:empty{display:none}
 .seat b{overflow:hidden;text-overflow:ellipsis}
 .seat .stack{text-align:right}
 .seat .act{color:var(--brass);text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:12px}
@@ -83,7 +95,7 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 #settings .pair{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #settings button{min-height:44px;padding-inline:14px}
 #settings .pair{margin-top:6px}
-#settings .ends{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#settings .ends{display:grid;grid-template-columns:1fr 1fr;gap:8px} #setgo{grid-column:1/-1}
 #setnote:empty{display:none}
 #setnote{min-height:20px;color:var(--brass)!important;font-size:14px!important}
 @media(max-height:560px){.quick,#amount{display:none}.seat,.seat .who{line-height:19px}} /* room for the talk while the keyboard is up */
@@ -110,14 +122,30 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 <div><label>Your character<textarea name="about" rows="3" maxlength="500"></textarea></label>
 <p>The others know this about you. It goes to OpenRouter with what you type, so leave out real details.</p></div>
 <p id="setnote" role="status"></p>
-<div class="ends"><button type="button" id="settest">Test key</button><button class="primary" id="setgo">Start playing</button></div>
+<div class="ends"><button type="button" id="togames">Save or open</button><button type="button" id="settest">Test key</button><button class="primary" id="setgo">Start playing</button></div>
 </div></form>
 <form id="card" hidden autocomplete="off" role="dialog" aria-labelledby="cname"><div>
 <h2 id="cname"></h2><p id="cbasic"></p>
-<dl><dt>Looks</dt><dd id="clooks"></dd><dt>Wearing now</dt><dd id="cwears"></dd><dt>What you know</dt><dd id="cstory"></dd></dl>
-<label>Who they are to you<input id="ctie" maxlength="80" placeholder="A friend"></label>
-<small>For example, my wife or my old bandmate. They will act like it. This goes to OpenRouter, so leave out real details.</small>
+<dl><div id="clook"><dt>Looks</dt><dd id="clooks"></dd><dt>Wearing now</dt><dd id="cwears"></dd></div><dt>What you know</dt><dd id="cstory"></dd><div id="cfacts"><dt>What has come out</dt><dd id="cfactlist"></dd></div></dl>
+<div id="ctierow"><label>Who they are to you<input id="ctie" maxlength="80" placeholder="A friend"></label>
+<small>For example, my wife or my old bandmate. They will act like it. This goes to OpenRouter, so leave out real details.</small></div>
 <button class="primary" id="cdone">Done</button>
+</div></form>
+<form id="games" hidden autocomplete="off"><div>
+<h1>Save, open or start over</h1>
+<h2>Save this game</h2>
+<p>Keeps the table, your character and the others, with everything that has come out about them. Your OpenRouter key is not in the file. The file does hold everyone's cards and secrets, so don't read it if you want surprises.</p>
+<button type="button" class="primary" id="gsave">Save to a file</button>
+<p id="gnote" role="status"></p>
+<h2>Open a saved file</h2>
+<button type="button" id="gopen">Choose a file</button>
+<input type="file" id="gfile" accept=".json,application/json,text/plain" hidden aria-label="Saved game file">
+<div id="gopened" hidden><p id="ginfo"></p><button type="button" class="primary" id="gcontinue">Continue that game</button><button type="button" id="greuse">New game with those characters</button></div>
+<h2>Start a new game</h2>
+<p>Everyone gets fresh chips. The same characters remember what has come out.</p>
+<button type="button" id="gsame">Same characters</button>
+<button type="button" id="gnew">New characters</button>
+<button id="gclose">Back to the table</button>
 </div></form>
 <script>
 // Pure poker engine: no DOM. Cards are 0..51 (rank = c>>2, 0=deuce; suit = c&3).
@@ -380,7 +408,7 @@ function tint(tag,name,text,cls){const e=el(tag,cls,text);e.style.setProperty('-
 // Speech is in the speaker's colour. A line that is only *an action* reads as narration: "Marisol glares at you."
 function logLine([t,c,who]){
   if(c!=='chat'){
-    const n=c==='win'||c==='note'?null:t.match(/^([A-Z][a-z]+)(?= )/)?.[1],p=el('p',c);
+    const n=c==='win'||c==='note'||c==='fact'?null:t.match(/^([A-Z][a-z]+)(?= )/)?.[1],p=el('p',c);
     if(n&&COLOR[n])p.append(tint('span',n,n),t.slice(n.length));else p.textContent=t;
     return p;
   }
@@ -410,9 +438,9 @@ function controls(){
   if(g.street==='idle'){
     const left=g.players.filter(p=>p.stack>0);
     if(left.length<2){
-      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${TOLERANCE[p.tolerance]} alcohol tolerance, ${CHATTY[p.chatty]}`).join('; ')}.`),row('',btn('Start a new game',fresh,'primary')));
+      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${TOLERANCE[p.tolerance]} alcohol tolerance, ${CHATTY[p.chatty]}`).join('; ')}.`),row('',btn('Start a new game',()=>openGames(),'primary')));
     }else{
-      const again=btn('New game',()=>{if(again.dataset.armed){fresh();return}again.dataset.armed=1;again.textContent='Tap again'});
+      const again=btn('Save / new',()=>openGames());
       c.append(row('deal',btn(!g.hand?'Deal the first hand':g.players[0].stack?'Deal next hand':'Watch the next hand',()=>{toEnd=true;startHand(g);pour(g);step()},'primary'),again));
     }
     return;
@@ -440,7 +468,6 @@ function step(){
     timer=setTimeout(move,g.players[0].folded?450:900);
   }
 }
-function fresh(){toEnd=true;resetTalk();g=newGame();deal(g);say(g,`Tonight: ${g.players.slice(1).map(p=>p.name).join(', ')}, and you. Everyone starts with $1,000.`,'note');step()}
 // ---- who is at the table ----
 // Written by the player in characters.json. Cards, bets and hidden traits are dealt by code.
 const CAST=[
@@ -470,10 +497,10 @@ function deal(g){
   const cast=g.players.slice(1),free=shuffle(STORIES.filter(s=>!cast.some(p=>p.story===s.id)));
   for(const p of cast){
     if(!p.story)p.story=free.pop().id;
-    p.face??=pick(Object.keys(FACES));p.chatty??=rnd(3);p.tolerance??=rnd(3);p.drinks??=0;
+    p.face??=pick(Object.keys(FACES));p.chatty??=rnd(3);p.tolerance??=rnd(3);p.drinks??=0;p.facts??=[];
     p.someone??=pick(cast.filter(o=>o!==p)).name;
   }
-  g.night??=[];g.recent??=[];g.partner??='';
+  g.night??=[];g.recent??=[];g.partner??='';g.facts??=[];g.unread??=[];
 }
 // 0 sober to 3 drunk
 const drunk=p=>Math.min(3,Math.floor(p.drinks/(2+2*p.tolerance)));
@@ -499,16 +526,17 @@ const tie=name=>cfg.ties?.[name]||CAST.find(c=>c.name===name).tie||'';
 function persona(g,p){
   const c=CAST.find(x=>x.name===p.name),s=STORIES.find(x=>x.id===p.story),me=cfg.name||BLANK.name;
   const fill=t=>t.replaceAll('{someone}',p.someone).replaceAll('{player}',me);
-  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const t=tie(o.name);return `- ${o.name}, ${d.gender}, ${d.age}. ${d.looks}${t?` ${me} describes ${o.name} as: ${t}.`:''}`});
+  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const t=tie(o.name);return `- ${o.name}, ${d.gender}, ${d.age}. ${d.looks}${t?` ${me} describes ${o.name} as: ${t}.`:''}${o.facts.length?' Known: '+o.facts.join(' '):''}`});
   return [
     `You are ${p.name}, a fictional ${c.age}-year-old ${c.gender} at a friendly late-night No-Limit Texas Hold'em game in a living room. Stay in character and never mention being an AI.`,
     `Your looks: ${c.looks} You are wearing: ${c.wears}.`,
     `Your story: ${fill(s.story)}`,
+    p.facts.length?`What has come out about you at this table. It is true, and replaces your story where they differ: ${p.facts.join(' ')}`:'',
     `Your secret, which you never state outright: ${fill(s.secret)}`,
     `How you talk: ${s.voice}`,
     `How you handle your poker face: ${FACES[p.face]}`,
     ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You ramble a little, and the truth about your cards and feelings slips out.'][drunk(p)],
-    `Also at the table, all adults who know each other:\n${others.join('\n')}\n- ${me}. ${cfg.about}`,
+    `Also at the table, all adults who know each other:\n${others.join('\n')}\n- ${me}. ${cfg.about}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
     tie(p.name)?`Who you are to ${me}, in ${me}'s words: ${tie(p.name)}. Behave like it.`:`You and ${me} are friends.`,
     `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. If someone asks you for a story, an opinion or an answer, really give it, in up to four sentences. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at ${me}*. Teasing is fine, and so is flirting between adults who are not related.`
   ].filter(Boolean).join('\n\n');
@@ -529,7 +557,7 @@ function scene(g,i,why){
     `Chips: ${g.players.map(o=>`${nm(o)} ${o.stack?'$'+o.stack:on&&!o.folded?'all in':'out'}${on&&o.folded&&o.stack?' (folded)':''}`).join(', ')}.`,
     g.recent.length?`Results of the last hands: ${g.recent.join(' ')}`:'',
     g.night.length?`Earlier tonight: ${g.night.join(' ')}`:'',
-    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]!=='chat').slice(-16).map(l=>third(l[0])).join(' ')}`,
+    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]!=='chat'&&l[1]!=='fact').slice(-16).map(l=>third(l[0])).join(' ')}`,
     own,
     lines.length?`Recent talk:\n${lines.join('\n')}`:'Nobody has said anything yet.',
     `${why} What do you say, ${p.name}?`
@@ -551,14 +579,14 @@ class ChatError extends Error{constructor(m,again){super(m);this.again=again}} /
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Phones cut connections while the page is in the background, so wait until it is back in view.
 const inView=()=>document.hidden?new Promise(r=>document.addEventListener('visibilitychange',r,{once:true})):null;
-async function askOnce(messages,max,c,job){
+async function askOnce(messages,max,c,job,temperature){
   const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000),cancel=()=>stop.abort();
   job?.addEventListener('abort',cancel);
   let r,d;
   try{
     r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:stop.signal,
       headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},
-      body:JSON.stringify({model:c.model,messages,max_tokens:max,temperature:.9,frequency_penalty:.3,presence_penalty:.3})});
+      body:JSON.stringify({model:c.model,messages,max_tokens:max,temperature,...(temperature>.5?{frequency_penalty:.3,presence_penalty:.3}:{})})});
     d=await r.json();
   }catch(e){
     if(stop.signal.aborted)throw new ChatError('The text model took too long to answer.',true);
@@ -575,10 +603,10 @@ async function askOnce(messages,max,c,job){
   return text;
 }
 const PAUSES=[1500,4000]; // two more tries before giving up
-async function ask(messages,max,c=cfg,job){
+async function ask(messages,max,c=cfg,job,temperature=.9){
   for(let k=0;;k++){
     await inView();
-    try{return await askOnce(messages,max,c,job)}
+    try{return await askOnce(messages,max,c,job,temperature)}
     catch(e){if(job?.aborted||!e.again||k>=PAUSES.length)throw e;await wait(PAUSES[k]);if(job?.aborted)throw e}
   }
 }
@@ -593,7 +621,7 @@ function echoes(text,recent){
 const TALK={off:0,quiet:.4,normal:1,lively:1.8};
 let queue=[],busy=false,current=null,night=0,typing='',pauseUntil=0,lastError='',events=[];
 const chatOn=()=>!!cfg.key;
-function resetTalk(){queue=[];current?.stop.abort();night++;typing='';events=[]}
+function resetTalk(){notesAfter=0;queue=[];current?.stop.abort();night++;typing='';events=[]}
 function speaker(skip,text){
   const last=g.log.findLast(l=>l[1]==='chat'&&l[2]!=='You')?.[2];
   const w=g.players.map((p,i)=>!i||skip.includes(i)?0:[1,2.5,5][p.chatty]*(text&&text.includes(p.name)?3:1)*(p.name===last?(skip.length?.5:1.5):1));
@@ -616,6 +644,8 @@ function hail(text,name){
   const n=name.toLowerCase();
   return n.length>4&&text.toLowerCase().split(/[^a-z]+/).some(w=>w.length>3&&w[0]===n[0]&&typos(w,n)<=(n.length>6?2:1));
 }
+// Adds a spoken line, and keeps it for the note-taker below.
+function talk(who,text){say(g,text,'chat');g.log.at(-1)[2]=who;g.unread=[...g.unread,[who,text]].slice(-40)}
 const seat=name=>g.players.findIndex((p,i)=>i&&p.name===name);
 // Whoever you were last talking with, while that is still fresh. "owed" means they have not answered you yet.
 function partner(){
@@ -625,7 +655,7 @@ function partner(){
 }
 function youSay(text){
   const was=partner(),me=cfg.name||BLANK.name;
-  say(g,text,'chat');g.log.at(-1)[2]='You';toEnd=true;
+  talk('You',text);toEnd=true;
   if(chatOn()){
     let who=g.players.map((p,i)=>i).filter(i=>i&&hail(text,g.players[i].name)),to=who.length>0;
     if(!to&&/\b(everyone|everybody|all of you|you all|y'all|guys|folks)\b/i.test(text)){g.partner='';while(who.length<3)who.push(speaker(who))}
@@ -659,8 +689,52 @@ function odds([t,c]){
 }
 // Shown when someone you spoke to has nothing usable to say, so they still react.
 const shrug=()=>`*${pick(['shrugs at','looks thoughtfully at','smiles quietly at','raises an eyebrow at'])} ${cfg.name||BLANK.name}*`;
+// ---- noticing big reveals ----
+// Every few lines, the text model reads the new talk and notes anything big and lasting that came out about someone.
+// It sees only what was said aloud, never the hidden secrets.
+const ENOUGH=8,MAXFACTS=12;
+let notesAfter=0;
+const factsOf=name=>name===(cfg.name||BLANK.name)?g.facts:g.players[seat(name)]?.facts;
+function notesPrompt(){
+  const me=cfg.name||BLANK.name,who=w=>w==='You'?me:w,older=g.log.filter(l=>l[1]==='chat').slice(0,-g.unread.length||undefined).slice(-4);
+  return [{role:'system',content:`You keep the character notes for an ongoing story about friends playing poker. You are given the notes so far and some new talk. List only big, lasting reveals about a person: a marriage, breakup or romance, a new or lost job, something important from their past, a serious confession, a real change in how two people stand with each other. Ignore poker, cards, bluffs, winning and losing, jokes, teasing, sarcasm, compliments, moods, drinks, small talk, and anything already in the notes. Usually there is nothing to add.\n\nAnswer with one line per reveal, at most two, written as Name: one short factual sentence of at most 20 words. The names are ${[...g.players.slice(1).map(p=>p.name),me].join(', ')}. If there is nothing big, answer only NONE.`},
+    {role:'user',content:`Notes so far:\n${g.players.slice(1).map(p=>`${p.name}: ${STORIES.find(x=>x.id===p.story).story}${tie(p.name)?` ${me} describes them as: ${tie(p.name)}.`:''} ${p.facts.join(' ')}`).join('\n')}\n${me}: ${cfg.about} ${g.facts.join(' ')}\n\n${older.length?`Earlier talk, for context only:\n${older.map(l=>`${who(l[2])}: ${l[0]}`).join('\n')}\n\n`:''}New talk:\n${g.unread.map(([w,t])=>`${who(w)}: ${t}`).join('\n')}`}];
+}
+const wordset=t=>new Set(t.toLowerCase().match(/[a-z0-9']{4,}/g)||[]);
+function sameFact(a,b){const x=wordset(a),y=wordset(b),n=[...x].filter(w=>y.has(w)).length;return n>=.6*Math.min(x.size,y.size)&&n>0}
+function readNotes(answer){
+  const out=[],me=cfg.name||BLANK.name,names=[...g.players.slice(1).map(p=>p.name),me];
+  for(const line of String(answer).replace(/<think>[\s\S]*?(<\/think>|$)/g,'').split('\n')){
+    const m=line.match(/^[\s*\-•\d.)]*([^:*]{1,30})\**\s*:\**\s*(.+)$/),name=m&&names.find(n=>n.toLowerCase()===m[1].trim().toLowerCase());
+    if(!name)continue;
+    const fact=m[2].replace(/\*/g,'').trim();
+    if(fact.length<8||fact.length>200||/^(none|nothing|no )/i.test(fact))continue;
+    const story=name===me?cfg.about:STORIES.find(x=>x.id===g.players[seat(name)].story).story;
+    if([...factsOf(name),...out.filter(o=>o[0]===name).map(o=>o[1]),story].some(f=>sameFact(f,fact)))continue;
+    out.push([name,/[.!?]$/.test(fact)?fact:fact+'.']);
+  }
+  return out.slice(0,2);
+}
+async function takeNotes(signal){
+  const n=g.unread.length,mine=night;if(!n)return;
+  const found=readNotes(await ask(notesPrompt(),150,cfg,signal,.2));
+  if(mine!==night||signal?.aborted)return;
+  g.unread=g.unread.slice(n);
+  for(const [name,fact] of found){
+    const f=factsOf(name);f.push(fact);if(f.length>MAXFACTS)f.shift();
+    say(g,`Remembered about ${name===(cfg.name||BLANK.name)?'you':name}: ${fact}`,'fact');
+  }
+}
 async function pump(){
-  if(busy||!queue.length)return;
+  if(busy)return;
+  if(!queue.length){
+    if(!chatOn()||g.unread.length<ENOUGH||Date.now()<notesAfter)return;
+    const job=current={stop:new AbortController()};busy=true;
+    // Failing here is not worth a message: the talk is kept and read again later.
+    try{await takeNotes(job.stop.signal)}catch(e){notesAfter=Date.now()+60000}
+    busy=false;current=null;save();renderLog();if(queue.length)pump();
+    return;
+  }
   const job=current=queue.shift(),mine=night,p=g.players[job.i];
   job.stop=new AbortController();busy=true;typing=p.name;showTyping();
   try{
@@ -674,7 +748,7 @@ async function pump(){
       if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:'That repeats something already said. Say something different, in your own words.'});
     }
     if(mine===night&&text&&!job.stop.signal.aborted){
-      say(g,text,'chat');g.log.at(-1)[2]=p.name;lastError='';
+      talk(p.name,text);lastError='';
       // someone spoken to by name usually answers; otherwise another person now and then joins in
       const named=g.players.findIndex((o,i)=>i&&i!==job.i&&new RegExp('\\b'+o.name+'\\b').test(text)),deep=job.deep||0;
       if(!queue.length&&deep<2&&Math.random()<(named>0?.7:job.more?.3:0)*TALK[cfg.talk])queue.push({i:named>0?named:speaker([job.i]),deep:deep+1,why:`${p.name} just said${named>0?' to you':''}: "${text}" Respond to ${p.name}.`});
@@ -682,7 +756,7 @@ async function pump(){
   }catch(e){
     if(mine===night&&!job.stop.signal.aborted){
       queue=[];pauseUntil=Date.now()+60000; // idle chatter waits a minute after a failure
-      if(job.mine&&e.empty){say(g,shrug(),'chat');g.log.at(-1)[2]=p.name}
+      if(job.mine&&e.empty){talk(p.name,shrug())}
       const m=e instanceof ChatError?e.message:'Something went wrong with the chat.';
       if(m!==lastError&&(job.mine||!e.again))say(g,m+(job.mine&&e.again&&!e.empty?` ${p.name} will answer when you next say something.`:''),'note');
       if(job.mine||!e.again)lastError=m;
@@ -706,7 +780,10 @@ $('settings').onsubmit=e=>{
   e.preventDefault();cfg={...cfg,...readForm()};pauseUntil=0;lastError='';
   if(!saveCfg()){if(!$('settings').dataset.warned){$('settings').dataset.warned=1;$('setnote').textContent='This browser will not let the page save, so your key and game will be gone when you close it. Tap again to play anyway.';return}}
   $('settings').hidden=true;$('app').inert=false;
+  if(toGames){toGames=false;openGames()}
 };
+let toGames=false;
+$('togames').onclick=()=>{toGames=true;$('settings').requestSubmit()};
 $('settest').onclick=async()=>{
   const c=readForm(),n=$('setnote');
   if(!c.key){n.textContent='Enter your key first.';return}
@@ -723,22 +800,138 @@ $('say').onsubmit=e=>{e.preventDefault();const t=$('line').value.trim();if(!t)re
 // ---- description card: only what you could see or would know ----
 let shown='';
 function openCard(i){
-  const p=g.players[i],c=CAST.find(x=>x.name===p.name),st=STORIES.find(x=>x.id===p.story),f=$('card');
-  shown=p.name;f.style.setProperty('--who',COLOR[p.name]);
-  $('cname').textContent=p.name;$('cbasic').textContent=`${c.gender[0].toUpperCase()+c.gender.slice(1)}, ${c.age}`;
-  $('clooks').textContent=c.looks;$('cwears').textContent=c.wears[0].toUpperCase()+c.wears.slice(1)+'.';$('cstory').textContent=st.story;
-  $('ctie').value=tie(p.name);f.hidden=false;$('app').inert=true;$('cdone').focus({preventScroll:true});
+  const p=g.players[i],f=$('card'),you=i===0;
+  shown=you?'':p.name;f.style.setProperty('--who',COLOR[p.name]);
+  $('cname').textContent=you?cfg.name||BLANK.name:p.name;$('clook').hidden=$('ctierow').hidden=you;
+  if(you){$('cbasic').textContent='You';$('cstory').textContent=cfg.about||'Nothing yet. You can describe yourself in Settings.'}
+  else{
+    const c=CAST.find(x=>x.name===p.name),st=STORIES.find(x=>x.id===p.story);
+    $('cbasic').textContent=`${c.gender[0].toUpperCase()+c.gender.slice(1)}, ${c.age}`;
+    $('clooks').textContent=c.looks;$('cwears').textContent=c.wears[0].toUpperCase()+c.wears.slice(1)+'.';$('cstory').textContent=st.story;$('ctie').value=tie(p.name);
+  }
+  showFacts(you?g.facts:p.facts);
+  f.hidden=false;$('app').inert=true;$('cdone').focus({preventScroll:true});
+}
+function showFacts(list){
+  $('cfacts').hidden=!list.length;
+  $('cfactlist').replaceChildren(...list.map(t=>{
+    const row=el('div','fact');row.append(el('span','',t));
+    const x=btn('Forget',()=>{const k=list.indexOf(t);if(k>=0)list.splice(k,1);save();showFacts(list)});x.type='button';x.setAttribute('aria-label','Forget: '+t);
+    row.append(x);return row;
+  }));
 }
 function closeCard(){
   if($('card').hidden)return;
-  const t=$('ctie').value.trim();cfg.ties={...cfg.ties,[shown]:t};saveCfg();
+  if(shown){cfg.ties={...cfg.ties,[shown]:$('ctie').value.trim()};saveCfg()}
   $('card').hidden=true;$('app').inert=false;
 }
 // The seats are redrawn on every move, so look up what is under the finger instead of trusting the tapped element.
-$('seats').onclick=e=>{const s=((e.clientX||e.clientY)&&document.elementFromPoint(e.clientX,e.clientY)||e.target).closest('.seat');if(+s?.dataset.i)openCard(+s.dataset.i)};
+$('seats').onclick=e=>{const s=((e.clientX||e.clientY)&&document.elementFromPoint(e.clientX,e.clientY)||e.target).closest('.seat');if(s)openCard(+s.dataset.i)};
 $('card').onclick=e=>{if(e.target===$('card'))closeCard()};
 $('card').onsubmit=e=>{e.preventDefault();closeCard()};
-addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeCard();closeGames()}});
+// ---- save files, and starting new games ----
+const APP='living-room-poker',FORMAT=1;
+const PERSON=['name','skill','risk','story','face','chatty','tolerance','someone','facts'];
+const person=p=>Object.fromEntries(PERSON.map(k=>[k,p[k]]));
+// Everything needed to carry on. Settings such as the API key and model stay out.
+function saveFile(){
+  return {app:APP,format:FORMAT,saved:new Date().toISOString(),
+    player:{name:cfg.name,about:cfg.about,ties:cfg.ties||{},facts:g.facts},characters:g.players.slice(1).map(person),game:g};
+}
+// Reads a save file into fresh objects, keeping only known fields with sensible values. Throws a readable message if it can't.
+function readSave(text){
+  const bad=m=>{throw new Error(m||'This file is not a saved game from here.')};
+  let d;try{d=JSON.parse(text)}catch(e){bad()}
+  if(!d||d.app!==APP||!Array.isArray(d.characters))bad();
+  if(!(d.format<=FORMAT))bad('This file was made by a newer version of the game. Reload the page and try again.');
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+  const facts=v=>(Array.isArray(v)?v:[]).map(t=>str(t,200)).filter(Boolean).slice(-MAXFACTS);
+  const skills=['beginner','intermediate','advanced'];
+  const chars=d.characters.map(c=>({name:c?.name,skill:skills.includes(c?.skill)?c.skill:pick(skills),risk:int(c?.risk,0,4)?c.risk:2,
+    story:STORIES.some(s=>s.id===c?.story)?c.story:undefined,face:Object.hasOwn(FACES,c?.face)?c.face:undefined,
+    chatty:int(c?.chatty,0,2)?c.chatty:undefined,tolerance:int(c?.tolerance,0,2)?c.tolerance:undefined,someone:NAMES.includes(c?.someone)?c.someone:undefined,facts:facts(c?.facts)}));
+  const names=chars.map(c=>c.name);
+  if(chars.length!==5||new Set(names).size!==5||!names.every(n=>NAMES.includes(n)))bad();
+  chars.forEach(c=>{if(!names.includes(c.someone)||c.someone===c.name)c.someone=undefined});
+  const P=d.player||{},player={name:str(P.name,30).trim()||BLANK.name,about:str(P.about,500),facts:facts(P.facts),
+    ties:Object.fromEntries(NAMES.map(n=>[n,str(P.ties?.[n],80)]).filter(x=>x[1]))};
+  return {saved:new Date(d.saved),chars,player,game:readGame(d.game,chars,player,int,str)};
+}
+// The table itself. Returns null if it can't be continued; the characters can still be used.
+function readGame(G,chars,player,int,str){
+  try{
+    const need=x=>{if(!x)throw 0},M=1e6,cards=(v,n)=>{need(Array.isArray(v)&&v.length<=n&&v.every(c=>int(c,0,51)));return v.slice()};
+    need(Array.isArray(G.players)&&G.players.length===6&&['idle','preflop','flop','turn','river'].includes(G.street));
+    const players=G.players.map((p,i)=>{
+      need(p.name===(i?chars[i-1].name:'You')&&['stack','bet','total','aggr'].every(k=>int(p[k],0,M)));
+      return {...(i?chars[i-1]:{name:'You',skill:null,risk:null}),stack:p.stack,bet:p.bet,total:p.total,aggr:p.aggr,cards:cards(p.cards,2),folded:!!p.folded,acted:!!p.acted,last:str(p.last,12),...(i?{drinks:int(p.drinks,0,999)?p.drinks:0}:{})};
+    });
+    need(int(G.button,0,5)&&(G.orbit===null||int(G.orbit,0,5))&&int(G.level,0,999)&&int(G.hand,0,M)&&int(G.turn,-1,5)&&int(G.currentBet,0,M)&&int(G.minRaise,0,M));
+    const g={players,button:G.button,orbit:G.orbit,level:G.level,hand:G.hand,street:G.street,board:cards(G.board,5),deck:cards(G.deck,52),turn:G.turn,currentBet:G.currentBet,minRaise:G.minRaise,
+      result:G.result?{show:!!G.result.show}:null,facts:player.facts,partner:NAMES.includes(G.partner)?G.partner:'',
+      night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
+      unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],700)]),
+      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You']:[])])};
+    if(int(G.sb,0,5))g.sb=G.sb;if(int(G.bb,0,5))g.bb=G.bb;
+    const all=[...g.deck,...g.board,...players.flatMap(p=>p.cards)];need(new Set(all).size===all.length);
+    if(g.street!=='idle')need(g.turn>=0&&canAct(players[g.turn])&&all.length===52&&live(g).length>1&&g.board.length==={preflop:0,flop:3,turn:4,river:5}[g.street]);
+    else need(g.turn===-1);
+    return g;
+  }catch(e){return null}
+}
+// Fresh chips. With a list of characters, those five come back with their traits and history.
+function fresh(chars,facts,unread){
+  toEnd=true;resetTalk();clearTimeout(timer);
+  const next=newGame();
+  if(chars)chars.forEach((c,k)=>Object.assign(next.players[k+1],structuredClone(c)));
+  g=next;if(facts)g.facts=[...facts];if(unread)g.unread=unread;deal(g);
+  say(g,`Tonight: ${g.players.slice(1).map(p=>p.name).join(', ')}, and you. Everyone starts with $1,000.`,'note');step();
+}
+let opened=null;
+const gamesNote=t=>{$('gnote').textContent=t};
+async function openGames(){
+  $('games').hidden=false;$('app').inert=true;$('gopened').hidden=true;opened=null;gamesNote('');
+  // read the latest talk first, so a reveal from a minute ago is in the file; saving never waits long for it
+  if(chatOn()&&g.unread.length){
+    const stop=new AbortController(),t=setTimeout(()=>stop.abort(),8000),b=$('gsave');b.disabled=true;b.textContent='Checking the latest talk…';
+    for(let k=0;busy&&k<40&&!stop.signal.aborted;k++)await wait(100);
+    if(!busy&&g.unread.length){busy=true;try{await takeNotes(stop.signal)}catch(e){}busy=false;save();renderLog();pump()}
+    clearTimeout(t);b.disabled=false;b.textContent='Save to a file';
+  }
+}
+function closeGames(){if($('games').hidden)return;$('games').hidden=true;$('app').inert=false}
+$('gsave').onclick=()=>{
+  const a=el('a'),d=new Date(),two=n=>String(n).padStart(2,'0');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(saveFile())],{type:'application/json'}));
+  a.download=`poker-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  gamesNote(`Saving ${a.download}. Look in your phone's Downloads.`);
+};
+$('gopen').onclick=()=>$('gfile').click();
+$('gfile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('gopened').hidden=true;opened=null;
+  try{
+    if(f.size>2e6)throw new Error('This file is too big to be a saved game.');
+    opened=readSave(await f.text());
+    const when=isNaN(opened.saved)?'':` Saved ${opened.saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;
+    $('ginfo').textContent=`${opened.player.name} with ${opened.chars.map(c=>c.name).join(', ')}.${opened.game?` Hand ${opened.game.hand}, you have $${opened.game.players[0].stack}.`:' The table itself could not be read, but the characters can.'}${when} Opening it replaces the game on this phone.`;
+    $('gcontinue').hidden=!opened.game;$('gopened').hidden=false;gamesNote('');$('gopened').scrollIntoView({block:'nearest'});
+  }catch(err){gamesNote(err.message)}
+};
+function usePlayer(p){cfg={...cfg,name:p.name,about:p.about,ties:p.ties};saveCfg()}
+$('gcontinue').onclick=()=>{usePlayer(opened.player);resetTalk();clearTimeout(timer);g=opened.game;deal(g);toEnd=true;closeGames();step()};
+$('greuse').onclick=()=>{usePlayer(opened.player);closeGames();fresh(opened.chars,opened.player.facts,opened.game?.unread)};
+// Starting over throws the current table away, so these ask for a second tap.
+function twice(id,run){
+  const b=$(id),label=b.textContent;let t;
+  b.onclick=()=>{if(b.dataset.armed){clearTimeout(t);delete b.dataset.armed;b.textContent=label;run();return}
+    b.dataset.armed=1;b.textContent='Tap again to end this game';t=setTimeout(()=>{delete b.dataset.armed;b.textContent=label},4000)};
+}
+twice('gsame',()=>{closeGames();fresh(g.players.slice(1).map(person),g.facts,g.unread)});
+twice('gnew',()=>{closeGames();fresh(null,g.facts)});
+$('games').onsubmit=e=>{e.preventDefault();closeGames()};
 addEventListener('resize',()=>{const l=$('log');l.scrollTop=l.scrollHeight});
 
 // ---- start ----
