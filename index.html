@@ -300,9 +300,9 @@ function decide(g,i){
     const sneak=p.aggr===0&&L.toCall<=bb&&n<=(r>2?4:2)&&Math.random()<bluff;
     if(strong||sneak){
       let to=size();
-      if(to>L.maxTo*.6){if(eq>T('shoveAt'))to=L.maxTo;else to=L.toCall?0:L.minTo}
+      if(to>L.maxTo*.6){if(eq>T('shoveAt'))to=L.maxTo;else to=L.toCall?0:Math.round(P*(.25+Math.random()*.15))} // a smaller bet, but never a token one
       // the more of the stack a raise puts in, the better the hand has to be
-      if(to&&!sneak&&eq<T('floor')+T('commit')*Math.min(1,(p.total+to-p.bet)/(p.total+p.stack)))to=0;
+      if(to&&(!sneak||to>L.maxTo*.6)&&eq<T('floor')+T('commit')*Math.min(1,(p.total+to-p.bet)/(p.total+p.stack)))to=0;
       if(to)return ['raise',to];
     }
   }
@@ -426,7 +426,7 @@ function deal(g){
     p.face??=pick(Object.keys(FACES));p.chatty??=rnd(3);p.tolerance??=rnd(3);p.drinks??=0;
     p.someone??=pick(cast.filter(o=>o!==p)).name;
   }
-  g.night??=[];
+  g.night??=[];g.recent??=[];g.partner??='';
 }
 // 0 sober to 3 drunk
 const drunk=p=>Math.min(3,Math.floor(p.drinks/(2+2*p.tolerance)));
@@ -440,6 +440,9 @@ const BLANK={key:'',model:MODEL,talk:'normal',name:'Alex',about:"A thirty-five-y
 let cfg=Object.assign({},BLANK),canStore=true;
 function loadCfg(){try{const s=JSON.parse(localStorage.getItem(SETKEY));if(s){Object.assign(cfg,s);return true}}catch(e){canStore=false}return false}
 function saveCfg(){try{localStorage.setItem(SETKEY,JSON.stringify(cfg));canStore=true}catch(e){canStore=false}return canStore}
+
+// "You raise to $20 and are all in." becomes "Alex raises to $20 and is all in."
+const third=t=>t.replace(/(^|\. )You (\w+)/,(m,a,v)=>a+(cfg.name||BLANK.name)+' '+(v==='are'?'is':v+'s')).replace(/ and are all in/,' and is all in').replace(/goes back to you\./,`goes back to ${cfg.name||BLANK.name}.`);
 
 // ---- what a character is told ----
 // Only this character's own cards, secret and traits go in. Nobody else's do.
@@ -456,7 +459,7 @@ function persona(g,p){
     `How you handle your poker face: ${FACES[p.face]}`,
     ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You ramble a little, and the truth about your cards and feelings slips out.'][drunk(p)],
     `Also at the table, all adults and old friends:\n${others.join('\n')}\n- ${me}. ${cfg.about}`,
-    `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. No name in front, no quotation marks, no narration. React to what was just said or done, and do not repeat earlier lines. Never speak for anyone else. Never name your exact cards while a hand is being played. Do not announce a bet, call or fold; those happen separately. Teasing and flirting are fine between adults.`
+    `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. If someone asks you for a story, an opinion or an answer, really give it, in up to four sentences. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. Do not announce a bet, call or fold; those happen separately. Teasing and flirting are fine between adults.`
   ].filter(Boolean).join('\n\n');
 }
 function feeling(g,i){
@@ -473,64 +476,114 @@ function scene(g,i,why){
   return [
     `Hand ${g.hand}, blinds $${sb}/$${bb}. ${on?`Pot $${pot(g)}. Shared cards: ${g.board.map(cardText).join(' ')||'none yet'}.`:'Between hands.'}`,
     `Chips: ${g.players.map(o=>`${nm(o)} ${o.stack?'$'+o.stack:on&&!o.folded?'all in':'out'}${on&&o.folded&&o.stack?' (folded)':''}`).join(', ')}.`,
+    g.recent.length?`Results of the last hands: ${g.recent.join(' ')}`:'',
     g.night.length?`Earlier tonight: ${g.night.join(' ')}`:'',
-    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]!=='chat').slice(-12).map(l=>l[0].replace(/^You /,me+' ')).join(' ')}`,
+    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]!=='chat').slice(-16).map(l=>third(l[0])).join(' ')}`,
     own,
     lines.length?`Recent talk:\n${lines.join('\n')}`:'Nobody has said anything yet.',
     `${why} What do you say, ${p.name}?`
   ].filter(Boolean).join('\n\n');
 }
 function tidy(t,name){
-  t=String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim().split(/\n/)[0].trim();
+  t=String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();
+  const lines=t.split(/\n+/).map(x=>x.trim()).filter(Boolean),other=new RegExp('^\\**('+[...NAMES,cfg.name].filter(n=>n&&n!==name).map(n=>n.replace(/[^\w ]/g,'.')).join('|')+')\\**\\s*:','i');
+  const cut=lines.findIndex(x=>other.test(x));t=(cut<0?lines:lines.slice(0,cut)).join(' ');
   t=t.replace(new RegExp('^\\**'+name+'\\**\\s*:\\**\\s*','i'),'').trim();
   for(const n of [...NAMES,cfg.name])if(n&&t.indexOf(' '+n+': ')>0)t=t.slice(0,t.indexOf(' '+n+': '));
   t=t.replace(/^["“](.*)["”]$/,'$1').trim();
-  if(t.length>320){t=t.slice(0,320);const e=Math.max(t.lastIndexOf('. '),t.lastIndexOf('! '),t.lastIndexOf('? '));t=e>80?t.slice(0,e+1):t.replace(/\s+\S*$/,'')+'…'}
+  if(t.length>600){t=t.slice(0,600);const e=Math.max(t.lastIndexOf('. '),t.lastIndexOf('! '),t.lastIndexOf('? '));t=e>80?t.slice(0,e+1):t.replace(/\s+\S*$/,'')+'…'}
   return t;
 }
 
 // ---- asking the text model ----
-class ChatError extends Error{}
-async function ask(messages,max,c=cfg){
-  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000);
+class ChatError extends Error{constructor(m,again){super(m);this.again=again}} // again: worth another try
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// Phones cut connections while the page is in the background, so wait until it is back in view.
+const inView=()=>document.hidden?new Promise(r=>document.addEventListener('visibilitychange',r,{once:true})):null;
+async function askOnce(messages,max,c,job){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000),cancel=()=>stop.abort();
+  job?.addEventListener('abort',cancel);
   let r,d;
   try{
     r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:stop.signal,
       headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},
-      body:JSON.stringify({model:c.model,messages,max_tokens:max,temperature:.9})});
-    d=await r.json().catch(()=>null);
-  }catch(e){throw new ChatError(stop.signal.aborted?'The text model took too long to answer.':'Could not reach OpenRouter. Check your connection.')}
-  finally{clearTimeout(t)}
+      body:JSON.stringify({model:c.model,messages,max_tokens:max,temperature:.9,frequency_penalty:.3,presence_penalty:.3})});
+    d=await r.json();
+  }catch(e){
+    if(stop.signal.aborted)throw new ChatError('The text model took too long to answer.',true);
+    if(!r)throw new ChatError('Could not reach OpenRouter. Check your connection.',true);
+    if(r.ok)throw new ChatError('The answer from OpenRouter was cut off.',true);
+  }finally{clearTimeout(t);job?.removeEventListener('abort',cancel)}
   const err=d?.error||d?.choices?.[0]?.error,code=err?.code||r.status;
   if(err||!r.ok){
     const known={401:'OpenRouter did not accept the API key. Check it in Settings.',402:'Your OpenRouter account is out of credit.',429:'The text model is busy or rate limited. Try again in a minute.'}[code];
-    throw new ChatError(known||`OpenRouter reported a problem (${code}): ${String(err?.message||'no details').slice(0,160)}`);
+    throw new ChatError(known||`OpenRouter reported a problem (${code}): ${String(err?.message||'no details').slice(0,160)}`,[408,429,500,502,503,504].includes(+code));
   }
   const text=d?.choices?.[0]?.message?.content;
-  if(!text||!text.trim())throw new ChatError('The text model sent back an empty answer. Another model may work better.');
+  if(!text||!text.trim())throw new ChatError('The text model sent back an empty answer. Another model may work better.',true);
   return text;
+}
+const PAUSES=[1500,4000]; // two more tries before giving up
+async function ask(messages,max,c=cfg,job){
+  for(let k=0;;k++){
+    await inView();
+    try{return await askOnce(messages,max,c,job)}
+    catch(e){if(job?.aborted||!e.again||k>=PAUSES.length)throw e;await wait(PAUSES[k]);if(job?.aborted)throw e}
+  }
+}
+// True when a line lifts five words in a row from recent talk.
+function echoes(text,recent){
+  const words=t=>t.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean),runs=t=>{const w=words(t);return w.slice(4).map((_,i)=>w.slice(i,i+5).join(' '))};
+  const old=new Set(recent.flatMap(runs));
+  return runs(text).some(x=>old.has(x))||recent.some(t=>words(t).join(' ')===words(text).join(' ')&&words(text).length>2);
 }
 
 // ---- who talks, and when ----
 const TALK={off:0,quiet:.4,normal:1,lively:1.8};
-let queue=[],busy=false,night=0,typing='',pauseUntil=0,lastError='',events=[];
+let queue=[],busy=false,current=null,night=0,typing='',pauseUntil=0,lastError='',events=[];
 const chatOn=()=>!!cfg.key;
-function resetTalk(){queue=[];night++;typing='';events=[]}
+function resetTalk(){queue=[];current?.stop.abort();night++;typing='';events=[]}
 function speaker(skip,text){
   const last=g.log.findLast(l=>l[1]==='chat'&&l[2]!=='You')?.[2];
   const w=g.players.map((p,i)=>!i||skip.includes(i)?0:[1,2.5,5][p.chatty]*(text&&text.includes(p.name)?3:1)*(p.name===last?(skip.length?.5:1.5):1));
   let x=Math.random()*w.reduce((a,b)=>a+b,0);
   return w.findIndex(v=>v>0&&(x-=v)<=0);
 }
-const hail=(text,n)=>new RegExp('\\b'+n+'\\b','i').test(text);
+const NICK={Marisol:'mary|mari|mare|marigold|sol',Devon:'dev|devo',Priya:'pri|pree',Callum:'cal|cally',Ingrid:'ing|inga|ingy|inny',Theo:'theodore|teddy'};
+// Letters to change to turn one word into the other; two swapped neighbours count as one.
+function typos(a,b){
+  const d=[...Array(a.length+1).keys()].map(i=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+// Is this person named in the text? Allows nicknames and small slips, such as "Mary" or "Ingird".
+function hail(text,name){
+  if(new RegExp('\\b('+name+(NICK[name]?'|'+NICK[name]:'')+')\\b','i').test(text))return true;
+  const n=name.toLowerCase();
+  return n.length>4&&text.toLowerCase().split(/[^a-z]+/).some(w=>w.length>3&&w[0]===n[0]&&typos(w,n)<=(n.length>6?2:1));
+}
+const seat=name=>g.players.findIndex((p,i)=>i&&p.name===name);
+// Whoever you were last talking with, while that is still fresh. "owed" means they have not answered you yet.
+function partner(){
+  const i=seat(g.partner);if(i<1)return null;
+  const talk=g.log.filter(l=>l[1]==='chat'),mine=talk.findLastIndex(l=>l[2]==='You'),theirs=talk.findLastIndex(l=>l[2]===g.partner);
+  return talk.length-1-Math.max(mine,theirs)>5?null:{i,owed:theirs<mine};
+}
 function youSay(text){
+  const was=partner(),me=cfg.name||BLANK.name;
   say(g,text,'chat');g.log.at(-1)[2]='You';toEnd=true;
   if(chatOn()){
-    let who=g.players.map((p,i)=>i).filter(i=>i&&hail(text,g.players[i].name));
-    if(!who.length&&/\b(everyone|everybody|all of you|you all|y'all|you guys)\b/i.test(text))while(who.length<3)who.push(speaker(who));
+    let who=g.players.map((p,i)=>i).filter(i=>i&&hail(text,g.players[i].name)),to=who.length>0;
+    if(!to&&/\b(everyone|everybody|all of you|you all|y'all|guys|folks)\b/i.test(text)){g.partner='';while(who.length<3)who.push(speaker(who))}
+    else if(!to&&was&&(was.owed||Math.random()<(/\?|\byou/i.test(text)?.9:.5))){who=[was.i];to=true}
     if(!who.length){who=[speaker([])];if(Math.random()<.35)who.push(speaker(who))}
-    // answers to you come before idle chatter
-    queue=who.slice(0,3).map(i=>({i,mine:true,why:`${cfg.name||BLANK.name} just spoke to the table: "${text}" Answer.`}));
+    if(to||who.length<3)g.partner=g.players[who[0]].name;
+    // Answers to you come before idle chatter. Anyone who still owes you an answer keeps their turn.
+    if(current&&!current.mine)current.stop.abort();
+    queue=[...who.slice(0,3).map(i=>({i,mine:true,why:to?`${me} just said to you: "${text}" Answer ${me}.`:`${me} just said to the table: "${text}" Answer.`})),...queue.filter(j=>j.mine&&!who.includes(j.i))].slice(0,3);
     pauseUntil=0;lastError='';
   }else say(g,'Nobody can answer until you add an OpenRouter key in Settings.','note');
   save();renderLog();pump(); // redraws only the talk, so a bet being set stays put
@@ -538,33 +591,46 @@ function youSay(text){
 // Looks at what just happened in the game and sometimes has someone remark on it.
 function remark(){
   const ev=events.splice(0);
-  for(const [t,c] of ev)if(/ out of chips\.$/.test(t)||(c==='win'&&+(t.match(/\$(\d+)/)||[])[1]>=600))g.night=[...g.night,t.replace(/^You (are|win)/,(m,v)=>(cfg.name||BLANK.name)+(v==='are'?' is':' wins'))].slice(-8);
+  const won=ev.filter(e=>e[1]==='win').map(e=>third(e[0]));
+  if(won.length)g.recent=[...g.recent,`Hand ${g.hand}: ${won.join(' ')}`].slice(-3);
+  for(const [t,c] of ev)if(/ out of chips\.$/.test(t)||(c==='win'&&+(t.match(/\$(\d+)/)||[])[1]>=600))g.night=[...g.night,third(t)].slice(-8);
   if(!chatOn()||busy||queue.length||Date.now()<pauseUntil)return;
   const odds=([t,c])=>/ out of chips\.$/.test(t)?1:/ all in\.$/.test(t)?.7:c==='win'?.45:c==='head'?.15:c==='raise'?.12:/another|tops up/.test(t)?.1:0;
   const best=ev.map(e=>[e,odds(e)]).sort((a,b)=>b[1]-a[1])[0];
   if(!best||Math.random()>=best[1]*TALK[cfg.talk])return;
   const text=best[0][0];
-  queue.push({i:speaker([],text),why:`This just happened: ${text.replace(/^You /,(cfg.name||BLANK.name)+' ')} Say something about it, or carry on the talk.`,more:true});
+  queue.push({i:speaker([],text),why:`This just happened: ${third(text)} Say something about it, or carry on the talk.`,more:true});
 }
 async function pump(){
   if(busy||!queue.length)return;
-  const job=queue.shift(),mine=night,p=g.players[job.i];
-  busy=true;typing=p.name;showTyping();
+  const job=current=queue.shift(),mine=night,p=g.players[job.i];
+  job.stop=new AbortController();busy=true;typing=p.name;showTyping();
   try{
-    const text=tidy(await ask([{role:'system',content:persona(g,p)},{role:'user',content:scene(g,job.i,job.why)}],250),p.name);
-    if(mine===night&&text){
+    const messages=[{role:'system',content:persona(g,p)},{role:'user',content:scene(g,job.i,job.why)}];
+    const recent=g.log.filter(l=>l[1]==='chat').slice(-16).map(l=>l[0]);
+    let text='';
+    for(let k=0;k<2;k++){
+      text=tidy(await ask(messages,300,cfg,job.stop.signal),p.name);
+      if(text&&!echoes(text,recent))break;
+      if(k&&!job.mine)text=''; // a repeated idle remark is better left unsaid
+      if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:'That repeats something already said. Say something different, in your own words.'});
+    }
+    if(mine===night&&text&&!job.stop.signal.aborted){
       say(g,text,'chat');g.log.at(-1)[2]=p.name;lastError='';
-      if(job.more&&!queue.length&&Math.random()<.3*TALK[cfg.talk])queue.push({i:speaker([job.i]),why:`${p.name} just said: "${text}" Respond to it.`});
+      // someone spoken to by name usually answers; otherwise another person now and then joins in
+      const named=g.players.findIndex((o,i)=>i&&i!==job.i&&new RegExp('\\b'+o.name+'\\b').test(text)),deep=job.deep||0;
+      if(!queue.length&&deep<2&&Math.random()<(named>0?.7:job.more?.3:0)*TALK[cfg.talk])queue.push({i:named>0?named:speaker([job.i]),deep:deep+1,why:`${p.name} just said${named>0?' to you':''}: "${text}" Respond to ${p.name}.`});
     }
   }catch(e){
-    if(mine===night){
+    if(mine===night&&!job.stop.signal.aborted){
       queue=[];pauseUntil=Date.now()+60000; // idle chatter waits a minute after a failure
       const m=e instanceof ChatError?e.message:'Something went wrong with the chat.';
-      if(m!==lastError)say(g,m,'note');lastError=m;
+      if(m!==lastError&&(job.mine||!e.again))say(g,m+(job.mine&&e.again?` ${p.name} will answer when you next say something.`:''),'note');
+      if(job.mine||!e.again)lastError=m;
       if(!(e instanceof ChatError))console.error(e);
     }
   }
-  busy=false;typing='';
+  busy=false;current=null;typing='';
   if(mine===night){save();renderLog()}
   showTyping();pump();
 }
