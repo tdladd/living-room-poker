@@ -20,7 +20,23 @@ button:disabled{opacity:.4}
 .seat{display:grid;grid-template-columns:minmax(0,1fr) 56px 50px 96px;align-items:center;gap:5px;background:var(--couch);border-radius:5px;padding:0 6px;border:1px solid #0000;font-size:13px;line-height:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .seat.me{background:var(--chair)}
 .seat.turn{border-color:var(--brass)}
-.seat.out{opacity:.45}
+.seat{cursor:pointer;line-height:28px}
+.seat .who{all:unset;font:700 13px/28px var(--body);color:var(--c);cursor:pointer}
+.seat .who:focus-visible{outline:2px solid var(--brass)}
+.seat.out>:not(b){opacity:.45}
+.seat.out b{opacity:.7}
+#log [style*="--c"]{color:var(--c)}
+#card{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+#card>div{box-sizing:border-box;width:100%;max-width:520px;max-height:90%;overflow-y:auto;background:var(--room);border-top:4px solid var(--who);border-radius:14px 14px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom,0px))}
+#card h2{font:600 26px/1.1 var(--display);margin:0;color:var(--who)}
+#card p{margin:2px 0 0;font-size:15px;line-height:1.4}
+#card dl{margin:10px 0}
+#card dt{color:var(--dim);font-size:13px;margin-top:8px}
+#card dd{margin:0;font-size:15px;line-height:1.4}
+#card label{font-size:13px;color:var(--dim)}
+#card input{margin:4px 0}
+#card small{display:block;color:var(--dim);font-size:13px;margin-bottom:12px}
+#card button{width:100%;min-height:46px}
 .seat b{overflow:hidden;text-overflow:ellipsis}
 .seat .stack{text-align:right}
 .seat .act{color:var(--brass);text-align:right;overflow:hidden;text-overflow:ellipsis;font-size:12px}
@@ -50,9 +66,7 @@ button:disabled{opacity:.4}
 .btns button{min-height:46px}
 .quick button{min-height:42px;font-size:13px}
 input[type=range]{width:100%;height:34px;accent-color:var(--brass);margin:0}
-#log .chat{color:var(--ink);margin-block:3px}
-#log .chat b{color:#e9b9a2}
-#log .chat.mine b{color:var(--brass)}
+#log .chat{margin-block:3px}
 #typing{height:16px;font-size:12px;line-height:16px;color:var(--dim)}
 #say{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;gap:5px}
 #say button{min-height:44px}
@@ -72,7 +86,7 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 #settings .ends{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #setnote:empty{display:none}
 #setnote{min-height:20px;color:var(--brass)!important;font-size:14px!important}
-@media(max-height:560px){.quick,#amount{display:none}} /* room for the talk while the keyboard is up */
+@media(max-height:560px){.quick,#amount{display:none}.seat,.seat .who{line-height:19px}} /* room for the talk while the keyboard is up */
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600;700&display=swap">
 </head><body>
@@ -97,6 +111,13 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 <p>The others know this about you. It goes to OpenRouter with what you type, so leave out real details.</p></div>
 <p id="setnote" role="status"></p>
 <div class="ends"><button type="button" id="settest">Test key</button><button class="primary" id="setgo">Start playing</button></div>
+</div></form>
+<form id="card" hidden autocomplete="off" role="dialog" aria-labelledby="cname"><div>
+<h2 id="cname"></h2><p id="cbasic"></p>
+<dl><dt>Looks</dt><dd id="clooks"></dd><dt>Wearing now</dt><dd id="cwears"></dd><dt>What you know</dt><dd id="cstory"></dd></dl>
+<label>Who they are to you<input id="ctie" maxlength="80" placeholder="A friend"></label>
+<small>For example, my wife or my old bandmate. They will act like it. This goes to OpenRouter, so leave out real details.</small>
+<button class="primary" id="cdone">Done</button>
 </div></form>
 <script>
 // Pure poker engine: no DOM. Cards are 0..51 (rank = c>>2, 0=deuce; suit = c&3).
@@ -330,7 +351,7 @@ function named(i,name){
   if(g.button===i&&g.hand)tag('d','D','Dealer');
   if(g.sb===i)tag('sb','SB','Small blind');
   if(g.bb===i)tag('bb','BB','Big blind');
-  b.append(name);return b;
+  if(i){const n=tint('button',name,name,'who');n.type='button';n.setAttribute('aria-label','About '+name);b.append(n)}else b.append(tint('span',name,name,'who'));return b;
 }
 // Fixed seats, clockwise round the table, with you nearest the buttons.
 const SEATS=[1,2,3,4,5,0];
@@ -345,6 +366,7 @@ function render(){
     const show=g.street==='idle'&&g.result&&g.result.show&&!p.folded;
     if(i===0||show)p.cards.forEach(c=>hole.append(cardEl(c)));
     else if(p.cards.length&&!p.folded)hole.append(el('span','back'),el('span','back'));
+    line.dataset.i=i;
     line.append(named(i,p.name),hole,el('span','stack',gone?'out':'$'+p.stack),el('span','act',p.last+(p.bet?' $'+p.bet:'')));
     return line;
   }));
@@ -353,11 +375,32 @@ function render(){
   controls();
   renderLog();
 }
+const COLOR={You:'#f2c665',Marisol:'#ff9d86',Devon:'#8fc4ff',Priya:'#d7a9ff',Callum:'#a5e07f',Ingrid:'#74e4da',Theo:'#ff9dcd'};
+function tint(tag,name,text,cls){const e=el(tag,cls,text);e.style.setProperty('--c',COLOR[name]||'inherit');return e}
+// Speech is in the speaker's colour. A line that is only *an action* reads as narration: "Marisol glares at you."
+function logLine([t,c,who]){
+  if(c!=='chat'){
+    const n=c==='win'||c==='note'?null:t.match(/^([A-Z][a-z]+)(?= )/)?.[1],p=el('p',c);
+    if(n&&COLOR[n])p.append(tint('span',n,n),t.slice(n.length));else p.textContent=t;
+    return p;
+  }
+  const p=tint('p',who,undefined,'chat'),act=who!=='You'&&t.match(/^\*+([^*]+)\*+[.!]?$/);
+  if(act){
+    let a=act[1].trim();if(a.startsWith(who+' '))a=a.slice(who.length+1);
+    a=a[0].toLowerCase()+a.slice(1);
+    const me=(cfg.name||BLANK.name).replace(/[^\w ]/g,'.');
+    a=a.replace(new RegExp('(^|\\W)'+me+"['’]s(?!\\w)",'gi'),'$1your').replace(new RegExp('(^|\\W)'+me+'(?!\\w)','gi'),'$1you');
+    p.append(el('em','',who+' '+a+(/[.!?]$/.test(a)?'':'.')));return p;
+  }
+  p.append(el('b','',who+': '));
+  t.split(/(\*[^*]+\*)/).forEach(x=>p.append(/^\*[^*]+\*$/.test(x)?el('em','',x.slice(1,-1)):x));
+  return p;
+}
 function renderLog(){
   const log=$('log');
   // Stay where the reader has scrolled to, unless they are at the newest line or have just acted.
   const old=log.scrollTop,end=toEnd||log.scrollHeight-old-log.clientHeight<30;toEnd=false;
-  log.replaceChildren(...g.log.map(([t,c,who])=>{if(c!=='chat')return el('p',c,t);const p=el('p','chat'+(who==='You'?' mine':''));p.append(el('b','',who+': '),t);return p}));
+  log.replaceChildren(...g.log.map(logLine));
   log.scrollTop=end?log.scrollHeight:old;
 }
 function btn(label,fn,cls){const b=el('button',cls,label);b.onclick=fn;return b}
@@ -391,7 +434,11 @@ function controls(){
 }
 function step(){
   clearTimeout(timer);remark();save();render();pump();
-  if(g.street!=='idle'&&g.turn>0)timer=setTimeout(()=>{act(g,...decide(g,g.turn));step()},g.players[0].folded?450:900);
+  if(g.street!=='idle'&&g.turn>0){
+    // give a comment on the last move a moment to arrive before the next one
+    let held=0;const move=()=>{if(busy&&!document.hidden&&held++<15){timer=setTimeout(move,150);return}act(g,...decide(g,g.turn));step()};
+    timer=setTimeout(move,g.players[0].folded?450:900);
+  }
 }
 function fresh(){toEnd=true;resetTalk();g=newGame();deal(g);say(g,`Tonight: ${g.players.slice(1).map(p=>p.name).join(', ')}, and you. Everyone starts with $1,000.`,'note');step()}
 // ---- who is at the table ----
@@ -436,7 +483,7 @@ function pour(g){
 
 // ---- settings: kept in this browser only, apart from the saved game ----
 const SETKEY='lrp-settings',MODEL='cognitivecomputations/dolphin-mistral-24b-venice-edition';
-const BLANK={key:'',model:MODEL,talk:'normal',name:'Alex',about:"A thirty-five-year-old man playing to relax and maybe win some extra money. Average build, short brown hair, easy smile."};
+const BLANK={key:'',model:MODEL,talk:'normal',name:'Alex',about:"A thirty-five-year-old man playing to relax and maybe win some extra money. Average build, short brown hair, easy smile.",ties:{}};
 let cfg=Object.assign({},BLANK),canStore=true;
 function loadCfg(){try{const s=JSON.parse(localStorage.getItem(SETKEY));if(s){Object.assign(cfg,s);return true}}catch(e){canStore=false}return false}
 function saveCfg(){try{localStorage.setItem(SETKEY,JSON.stringify(cfg));canStore=true}catch(e){canStore=false}return canStore}
@@ -444,12 +491,15 @@ function saveCfg(){try{localStorage.setItem(SETKEY,JSON.stringify(cfg));canStore
 // "You raise to $20 and are all in." becomes "Alex raises to $20 and is all in."
 const third=t=>t.replace(/(^|\. )You (\w+)/,(m,a,v)=>a+(cfg.name||BLANK.name)+' '+(v==='are'?'is':v+'s')).replace(/ and are all in/,' and is all in').replace(/goes back to you\./,`goes back to ${cfg.name||BLANK.name}.`);
 
+// Who someone is to the player, such as "my wife". Set on their card and kept for later games.
+const tie=name=>cfg.ties?.[name]||CAST.find(c=>c.name===name).tie||'';
+
 // ---- what a character is told ----
 // Only this character's own cards, secret and traits go in. Nobody else's do.
 function persona(g,p){
   const c=CAST.find(x=>x.name===p.name),s=STORIES.find(x=>x.id===p.story),me=cfg.name||BLANK.name;
   const fill=t=>t.replaceAll('{someone}',p.someone).replaceAll('{player}',me);
-  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);return `- ${o.name}, ${d.gender}, ${d.age}. ${d.looks}`});
+  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const t=tie(o.name);return `- ${o.name}, ${d.gender}, ${d.age}. ${d.looks}${t?` ${me} describes ${o.name} as: ${t}.`:''}`});
   return [
     `You are ${p.name}, a fictional ${c.age}-year-old ${c.gender} at a friendly late-night No-Limit Texas Hold'em game in a living room. Stay in character and never mention being an AI.`,
     `Your looks: ${c.looks} You are wearing: ${c.wears}.`,
@@ -458,8 +508,9 @@ function persona(g,p){
     `How you talk: ${s.voice}`,
     `How you handle your poker face: ${FACES[p.face]}`,
     ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You ramble a little, and the truth about your cards and feelings slips out.'][drunk(p)],
-    `Also at the table, all adults and old friends:\n${others.join('\n')}\n- ${me}. ${cfg.about}`,
-    `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. If someone asks you for a story, an opinion or an answer, really give it, in up to four sentences. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. Do not announce a bet, call or fold; those happen separately. Teasing and flirting are fine between adults.`
+    `Also at the table, all adults who know each other:\n${others.join('\n')}\n- ${me}. ${cfg.about}`,
+    tie(p.name)?`Who you are to ${me}, in ${me}'s words: ${tie(p.name)}. Behave like it.`:`You and ${me} are friends.`,
+    `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. If someone asks you for a story, an opinion or an answer, really give it, in up to four sentences. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at ${me}*. Teasing is fine, and so is flirting between adults who are not related.`
   ].filter(Boolean).join('\n\n');
 }
 function feeling(g,i){
@@ -520,7 +571,7 @@ async function askOnce(messages,max,c,job){
     throw new ChatError(known||`OpenRouter reported a problem (${code}): ${String(err?.message||'no details').slice(0,160)}`,[408,429,500,502,503,504].includes(+code));
   }
   const text=d?.choices?.[0]?.message?.content;
-  if(!text||!text.trim())throw new ChatError('The text model sent back an empty answer. Another model may work better.',true);
+  if(!text||!text.trim())throw Object.assign(new ChatError('The text model sent back an empty answer. Another model may work better.',true),{empty:true});
   return text;
 }
 const PAUSES=[1500,4000]; // two more tries before giving up
@@ -583,7 +634,7 @@ function youSay(text){
     if(to||who.length<3)g.partner=g.players[who[0]].name;
     // Answers to you come before idle chatter. Anyone who still owes you an answer keeps their turn.
     if(current&&!current.mine)current.stop.abort();
-    queue=[...who.slice(0,3).map(i=>({i,mine:true,why:to?`${me} just said to you: "${text}" Answer ${me}.`:`${me} just said to the table: "${text}" Answer.`})),...queue.filter(j=>j.mine&&!who.includes(j.i))].slice(0,3);
+    queue=[...who.map(i=>({i,mine:true,why:to?`${me} just said to you: "${text}" Answer ${me}.`:`${me} just said to the table: "${text}" Answer.`})),...queue.filter(j=>j.mine&&!who.includes(j.i))].slice(0,5);
     pauseUntil=0;lastError='';
   }else say(g,'Nobody can answer until you add an OpenRouter key in Settings.','note');
   save();renderLog();pump(); // redraws only the talk, so a bet being set stays put
@@ -595,12 +646,19 @@ function remark(){
   if(won.length)g.recent=[...g.recent,`Hand ${g.hand}: ${won.join(' ')}`].slice(-3);
   for(const [t,c] of ev)if(/ out of chips\.$/.test(t)||(c==='win'&&+(t.match(/\$(\d+)/)||[])[1]>=600))g.night=[...g.night,third(t)].slice(-8);
   if(!chatOn()||busy||queue.length||Date.now()<pauseUntil)return;
-  const odds=([t,c])=>/ out of chips\.$/.test(t)?1:/ all in\.$/.test(t)?.7:c==='win'?.45:c==='head'?.15:c==='raise'?.12:/another|tops up/.test(t)?.1:0;
   const best=ev.map(e=>[e,odds(e)]).sort((a,b)=>b[1]-a[1])[0];
   if(!best||Math.random()>=best[1]*TALK[cfg.talk])return;
-  const text=best[0][0];
-  queue.push({i:speaker([],text),why:`This just happened: ${third(text)} Say something about it, or carry on the talk.`,more:true});
+  const text=best[0][0],own=seat(text.split(' ')[0]);
+  // usually whoever made the move talks about it; otherwise someone else at the table does
+  if(own>0&&Math.random()<.65)queue.push({i:own,more:true,why:`This just happened, and it was you: ${third(text)} Say something about it without giving your cards away.`});
+  else queue.push({i:speaker(own>0?[own]:[]),more:true,why:`This just happened: ${third(text)} Say something about it, or carry on the talk.`});
 }
+// How likely each kind of moment is to draw a comment at the normal setting.
+function odds([t,c]){
+  return / out of chips\.$/.test(t)?1:/ all in\.$/.test(t)?.95:c==='win'?.7:c==='raise'?.4:/ folds?\.$/.test(t)?.16:/ calls? \$/.test(t)?.16:/another|tops up/.test(t)?.3:c==='board'?.12:c==='head'?.12:/ checks?\.$/.test(t)?.04:0;
+}
+// Shown when someone you spoke to has nothing usable to say, so they still react.
+const shrug=()=>`*${pick(['shrugs at','looks thoughtfully at','smiles quietly at','raises an eyebrow at'])} ${cfg.name||BLANK.name}*`;
 async function pump(){
   if(busy||!queue.length)return;
   const job=current=queue.shift(),mine=night,p=g.players[job.i];
@@ -612,7 +670,7 @@ async function pump(){
     for(let k=0;k<2;k++){
       text=tidy(await ask(messages,300,cfg,job.stop.signal),p.name);
       if(text&&!echoes(text,recent))break;
-      if(k&&!job.mine)text=''; // a repeated idle remark is better left unsaid
+      if(k)text=job.mine?shrug():''; // a repeated idle remark is better left unsaid
       if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:'That repeats something already said. Say something different, in your own words.'});
     }
     if(mine===night&&text&&!job.stop.signal.aborted){
@@ -624,8 +682,9 @@ async function pump(){
   }catch(e){
     if(mine===night&&!job.stop.signal.aborted){
       queue=[];pauseUntil=Date.now()+60000; // idle chatter waits a minute after a failure
+      if(job.mine&&e.empty){say(g,shrug(),'chat');g.log.at(-1)[2]=p.name}
       const m=e instanceof ChatError?e.message:'Something went wrong with the chat.';
-      if(m!==lastError&&(job.mine||!e.again))say(g,m+(job.mine&&e.again?` ${p.name} will answer when you next say something.`:''),'note');
+      if(m!==lastError&&(job.mine||!e.again))say(g,m+(job.mine&&e.again&&!e.empty?` ${p.name} will answer when you next say something.`:''),'note');
       if(job.mine||!e.again)lastError=m;
       if(!(e instanceof ChatError))console.error(e);
     }
@@ -644,7 +703,7 @@ function openSettings(first){
 }
 function readForm(){const f=$('settings');return {key:f.key.value.trim(),model:f.model.value.trim()||MODEL,talk:f.talk.value,name:f.pname.value.trim()||BLANK.name,about:f.about.value.trim()}}
 $('settings').onsubmit=e=>{
-  e.preventDefault();cfg=readForm();pauseUntil=0;lastError='';
+  e.preventDefault();cfg={...cfg,...readForm()};pauseUntil=0;lastError='';
   if(!saveCfg()){if(!$('settings').dataset.warned){$('settings').dataset.warned=1;$('setnote').textContent='This browser will not let the page save, so your key and game will be gone when you close it. Tap again to play anyway.';return}}
   $('settings').hidden=true;$('app').inert=false;
 };
@@ -661,6 +720,25 @@ $('forget').onclick=()=>{$('settings').key.value='';cfg.key='';queue=[];saveCfg(
 $('setmodel').onclick=()=>{$('settings').model.value=MODEL};
 $('gear').onclick=()=>openSettings(false);
 $('say').onsubmit=e=>{e.preventDefault();const t=$('line').value.trim();if(!t)return;$('line').value='';youSay(t)};
+// ---- description card: only what you could see or would know ----
+let shown='';
+function openCard(i){
+  const p=g.players[i],c=CAST.find(x=>x.name===p.name),st=STORIES.find(x=>x.id===p.story),f=$('card');
+  shown=p.name;f.style.setProperty('--who',COLOR[p.name]);
+  $('cname').textContent=p.name;$('cbasic').textContent=`${c.gender[0].toUpperCase()+c.gender.slice(1)}, ${c.age}`;
+  $('clooks').textContent=c.looks;$('cwears').textContent=c.wears[0].toUpperCase()+c.wears.slice(1)+'.';$('cstory').textContent=st.story;
+  $('ctie').value=tie(p.name);f.hidden=false;$('app').inert=true;$('cdone').focus({preventScroll:true});
+}
+function closeCard(){
+  if($('card').hidden)return;
+  const t=$('ctie').value.trim();cfg.ties={...cfg.ties,[shown]:t};saveCfg();
+  $('card').hidden=true;$('app').inert=false;
+}
+// The seats are redrawn on every move, so look up what is under the finger instead of trusting the tapped element.
+$('seats').onclick=e=>{const s=((e.clientX||e.clientY)&&document.elementFromPoint(e.clientX,e.clientY)||e.target).closest('.seat');if(+s?.dataset.i)openCard(+s.dataset.i)};
+$('card').onclick=e=>{if(e.target===$('card'))closeCard()};
+$('card').onsubmit=e=>{e.preventDefault();closeCard()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
 addEventListener('resize',()=>{const l=$('log');l.scrollTop=l.scrollHeight});
 
 // ---- start ----
