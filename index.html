@@ -618,6 +618,8 @@ function deal(g){
     p.someone??=pick(cast.filter(o=>o!==p)).name;
   }
   g.night??=[];g.recent??=[];g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);
+  // Long speeches from before comments were kept short still show in the log, but no longer set the style.
+  if(!g.short){g.short=true;for(const l of g.log)if(l[1]==='chat'&&l[2]!=='You'&&count(l[0])>LIMIT.hand)l[3]='old'}
 }
 // 0 sober to 3 drunk
 const drunk=p=>Math.min(3,Math.floor(p.drinks/(2+2*p.tolerance)));
@@ -889,7 +891,7 @@ function banter(a,b,what){
 function joke(){
   const what=g.gag;g.gag=null;if(!what||!chatOn())return;
   const a=speaker([]),b=speaker([a]),why=`The sale price rule just happened: someone had no cash left and owed less than a piece of clothing was worth, so ${third(what)} is marked down for good, like something on a clearance rack.`;
-  queue.push({i:a,off:true,keep:true,why:`${why} Make fun of this silly rule, and of whoever owns or bet the piece. One or two sentences.`},{i:b,off:true,keep:true,why:`${why} ${g.players[a].name} just joked about it. Add your own joke. One or two sentences.`});
+  queue.push({i:a,off:true,keep:true,brief:true,why:`${why} Make fun of this silly rule, or of whoever owns or bet the piece.`},{i:b,off:true,keep:true,brief:true,why:`${why} ${g.players[a].name} just joked about it. Add your own joke.`});
 }
 const pieceIn=o=>g.wear.find(w=>w.item===o.item&&w.of===(o.t==='sell'||o.t==='mine'?0:o.s));
 function snapshot(){return JSON.stringify({wear:g.wear,stacks:g.players.map(p=>p.stack),quit:g.players.map(p=>!!p.quit)})}
@@ -1034,6 +1036,19 @@ const third=t=>t.replace(/(^|\. )You (\w+)/,(m,a,v)=>a+(cfg.name||BLANK.name)+' 
 // Who someone is to the player, such as "my wife". Set on their card and kept for later games.
 const tie=name=>cfg.ties?.[name]||CAST.find(c=>c.name===name).tie||'';
 
+// ---- how long a line may be, in words ----
+const LIMIT={hand:24,chat:60,you:80};
+const count=t=>t.split(/\s+/).filter(Boolean).length;
+const BRIEF=()=>`This is a quick remark in the middle of a game, the kind a friend tosses out without looking up. ${pick(['Three to six words.','Under ten words.','One short sentence, under twelve words.','One short sentence, under fifteen words.'])} ${pick(['Tease someone.','Grumble or gloat a little.','Just react.','Crack a joke.','Say what you honestly think of it.'])}`;
+// Keeps whole sentences up to the limit. Empty when even the first one is too long and strict is set.
+function trimTo(t,max,strict){
+  if(count(t)<=max)return t;
+  let out='';
+  for(const x of t.match(/[^.!?…]+[.!?…]+["'”’*)]*\s*|[^.!?…]+$/g)||[t]){if(count(out+x)>max)break;out+=x}
+  if(!out){if(strict)return '';out=t.split(/\s+/).slice(0,max).join(' ').replace(/[,;:]$/,'')+'…'}
+  out=out.trim();return (out.match(/\*/g)||[]).length%2?out+'*':out;
+}
+
 // ---- what a character is told ----
 // Only this character's own cards, secret and traits go in. Nobody else's do.
 function persona(g,p,confess){
@@ -1047,31 +1062,32 @@ function persona(g,p,confess){
     `Your story: ${fill(s.story)}`,
     p.facts.length?`What has come out about you at this table. It is true, and replaces your story where they differ: ${p.facts.join(' ')}`:'',
     `${p.told?'Your secret, which you have now admitted to everyone':confess?'Your secret, which you are about to admit':'Your secret, which you never state outright'}: ${fill(s.secret)}`,
-    `How you talk: ${s.voice}`,
+    `Your manner: ${s.voice} Let it show in what you say, never in long or fancy sentences. You talk like a real person at a kitchen table.`,
     `How you handle your poker face: ${FACES[p.face]}`,
-    ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You ramble a little, and the truth about your cards and feelings slips out.'][drunk(p)],
+    ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You are blunt and a bit silly, and the truth about your cards and feelings slips out.'][drunk(p)],
     `Also at the table, all adults who know each other:\n${others.join('\n')}\n- ${me}. ${cfg.about} Wearing now: ${outfit(g,0)}.${lost(0)}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
     tie(p.name)?`Who you are to ${me}, in ${me}'s words: ${tie(p.name)}. Behave like it.`:`You and ${me} are friends.`,
     `You came for the company as much as the cards. You are curious about the others and happy to talk about your own life, making up small everyday details that fit your story.`,
     `House rule: anyone out of chips may sell a piece of clothing to another player, and the piece becomes a chip that can be bet and won. If someone has no cash left and owes less than a piece is worth, it goes in at a "sale price" and stays that cheap for good, which everyone finds ridiculous. Only agree to a sale or a price when the message you are answering says you did; otherwise leave it open. Nobody has to sell, and nobody takes off anything that is not listed as sold. People do feel self-conscious when they are short of clothes, and they joke about it.`,
-    `Rules: Reply with only the words ${p.name} says out loud, as one or two short sentences of natural table talk. If someone asks you for a story, an opinion or an answer, really give it, in up to four sentences. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at ${me}*. Teasing is fine, and so is flirting between adults who are not related.`
+    `Rules: Reply with only the words ${p.name} says out loud, as short, casual talk between old friends: plain everyday words, contractions, half sentences. Most lines are under fifteen words. Only when someone asks you for a story, or you are telling something from your life, take two to four plain sentences. Never narrate or analyze the game, explain what a bet means, describe the mood, or use metaphors about stories, stages, dances or journeys. If the recent talk contains wordy lines, do not copy their style. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at ${me}*. Teasing is fine, and so is flirting between adults who are not related.`
   ].filter(Boolean).join('\n\n');
 }
 function feeling(g,i){
   const e=equity(g,i,true,1,150)*g.players.reduce((s,o,j)=>s+(o.folded?0:j===i?1:stays(g,o)),0);
   return e>1.7?'very strong':e>1.15?'good':e>.8?'so-so':'weak';
 }
-function scene(g,i,why,off){
+function scene(g,i,why,off,brief){
+  const told=l=>l[1]==='chat'&&!l[3]&&!(brief&&l[2]!=='You'&&count(l[0])>LIMIT.hand);
   const p=g.players[i],me=cfg.name||BLANK.name,nm=o=>o===g.players[0]?me:o.name,[sb,bb]=blinds(g),on=g.street!=='idle';
   const own=!p.cards.length?`You are out of chips and out of the game, wearing ${outfit(g,i)}. You are still here, drinking and chatting.${g.wear.some(w=>w.of===i&&w.at!==i)?' You are a little embarrassed about what you had to sell, and you can admit it.':''}`
     :!on?'The hand is over.'
     :p.folded?'You folded this hand.'
     :`Your hidden cards: ${p.cards.map(cardText).join(' ')}. You privately think your hand is ${feeling(g,i)}.`;
   // mark where each hand began, so nobody mistakes talk about an earlier hand for this one
-  const from=g.log.indexOf(g.log.filter(l=>l[1]==='chat').slice(-16)[0]),lines=from<0?[]:g.log.slice(from).filter(l=>l[1]==='chat'||l[1]==='head').map(l=>l[1]==='head'?`(${l[0].match(/^Hand \d+/)?.[0]||'A new hand'} begins)`:`${l[2]==='You'?me:l[2]}: ${l[0]}`);
+  const from=g.log.indexOf(g.log.filter(told).slice(-16)[0]),lines=from<0?[]:g.log.slice(from).filter(l=>told(l)||l[1]==='head').map(l=>l[1]==='head'?`(${l[0].match(/^Hand \d+/)?.[0]||'A new hand'} begins)`:`${l[2]==='You'?me:l[2]}: ${l[0]}`);
   const table=g.offer?.item?`On the table right now: ${offerText(g.offer)}. Nothing is agreed.`:'';
   // Away from the game, only the talk matters.
-  if(off)return [`It is hand ${g.hand} of a relaxed evening.${p.stack?'':` You are out of the game, wearing ${outfit(g,i)}, drinking and chatting.`}`,table,lines.length?`Recent talk:\n${lines.join('\n')}`:'',`${why} What do you say, ${p.name}?`].filter(Boolean).join('\n\n');
+  if(off)return [`It is hand ${g.hand} of a relaxed evening.${p.stack?'':` You are out of the game, wearing ${outfit(g,i)}, drinking and chatting.`}`,table,lines.length?`Recent talk:\n${lines.join('\n')}`:'',`${why} ${brief?BRIEF():''} What do you say, ${p.name}?`].filter(Boolean).join('\n\n');
   return [
     `Hand ${g.hand}, blinds $${sb}/$${bb}. ${on?`Pot $${pot(g)}. This hand's shared cards: ${g.board.map(cardText).join(' ')||'none yet, the flop has not been dealt'}.`:'Between hands.'}`,
     `Chips: ${g.players.map(o=>`${nm(o)} ${o.stack?'$'+o.stack:on&&!o.folded?'all in':'out'}${on&&o.folded&&o.stack?' (folded)':''}`).join(', ')}.`,
@@ -1081,7 +1097,7 @@ function scene(g,i,why,off){
     own,
     table,
     lines.length?`Recent talk:\n${lines.join('\n')}`:'Nobody has said anything yet.',
-    `${why} What do you say, ${p.name}?`
+    `${why} ${brief?BRIEF():''} What do you say, ${p.name}?`
   ].filter(Boolean).join('\n\n');
 }
 function tidy(t,name){
@@ -1197,7 +1213,7 @@ function youSay(text){
 // ---- conversations that aren't about poker ----
 // Now and then someone starts a topic. Others then carry it on over the next few turns of the game.
 const SUBJECTS=['the best or worst meal they ever had','a trip they still think about','something from their childhood','their first job','what they would do with a free year','a film, show or song they love','family','an ex or a bad date','a small thing that annoys them','something they have been putting off','a neighbor or coworker with a story','what they are looking forward to'];
-const OFFGAME='This has nothing to do with poker, so do not mention cards, chips, bets or luck.';
+const OFFGAME='Keep it to one to three short, plain sentences. This has nothing to do with poker, so do not mention cards, chips, bets or luck.';
 function startTopic(){
   const i=speaker([]),p=g.players[i],me=cfg.name||BLANK.name,rest=[1,2,3,4,5].filter(k=>k!==i);
   const you=Math.random()<.35,k=you?0:pick(rest),to=k?g.players[k].name:me;
@@ -1243,8 +1259,8 @@ function remark(){
   if(!best||!deal&&Math.random()>=best[1]*level*(g.topic?.left>0&&calm?.5:1))return;
   const text=best[0][0],own=seat(text.split(' ')[0]);
   // usually whoever made the move talks about it; otherwise someone else at the table does
-  if(own>0&&Math.random()<.65)queue.push({i:own,more:true,why:`This just happened, and it was you: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it without giving your cards away.'}`});
-  else queue.push({i:speaker(own>0?[own]:[]),more:true,why:`This just happened: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it, or carry on the talk.'}`});
+  if(own>0&&Math.random()<.65)queue.push({i:own,more:true,brief:!deal,why:`This just happened, and it was you: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it without giving your cards away.'}`});
+  else queue.push({i:speaker(own>0?[own]:[]),more:true,brief:!deal,why:`This just happened: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it, or carry on the talk.'}`});
 }
 // How likely each kind of moment is to draw a comment at the normal setting.
 function odds([t,c]){
@@ -1301,14 +1317,16 @@ async function pump(){
   const job=current=queue.shift(),mine=night,p=g.players[job.i];
   job.stop=new AbortController();busy=true;typing=p.name;showTyping();
   try{
-    const messages=[{role:'system',content:persona(g,p,job.confess)},{role:'user',content:scene(g,job.i,job.why,job.off)}];
+    const messages=[{role:'system',content:persona(g,p,job.confess)},{role:'user',content:scene(g,job.i,job.why,job.off,job.brief)}];
     const recent=g.log.filter(l=>l[1]==='chat').slice(-16).map(l=>l[0]);
     let text='';
     for(let k=0;k<2;k++){
       text=tidy(await ask(messages,300,cfg,job.stop.signal),p.name);
-      if(text&&!echoes(text,recent))break;
+      const long=job.brief&&count(text)>LIMIT.hand,same=!text||echoes(text,recent);
+      if(!long&&!same){text=trimTo(text,job.mine?LIMIT.you:LIMIT.chat);break}
+      if(k&&!same&&(text=trimTo(text,LIMIT.hand,true)))break;
       if(k)text=job.mine?shrug():''; // a repeated idle remark is better left unsaid
-      if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:'That repeats something already said. Say something different, in your own words.'});
+      if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:long?'Far too long and wordy. Say it again the way a friend would mutter it over their cards, in under ten plain words.':'That repeats something already said. Say something different, in your own words.'});
     }
     if(mine===night&&text&&!job.stop.signal.aborted){
       talk(p.name,text);lastError='';
@@ -1320,7 +1338,7 @@ async function pump(){
       }
       // someone spoken to by name usually answers; otherwise another person now and then joins in
       const named=g.players.findIndex((o,i)=>i&&i!==job.i&&new RegExp('\\b'+o.name+'\\b').test(text)),deep=job.deep||0;
-      if(!queue.length&&deep<2&&Math.random()<(named>0?.7:job.more?.3:0)*TALK[cfg.talk])queue.push({i:named>0?named:speaker([job.i]),deep:deep+1,off:job.off,why:`${p.name} just said${named>0?' to you':''}: "${text}" Respond to ${p.name}.`});
+      if(!queue.length&&deep<2&&Math.random()<(named>0?.7:job.more?.3:0)*TALK[cfg.talk])queue.push({i:named>0?named:speaker([job.i]),deep:deep+1,off:job.off,brief:!job.off||job.brief,why:`${p.name} just said${named>0?' to you':''}: "${text}" Respond to ${p.name}.`});
     }
   }catch(e){
     if(mine===night&&!job.stop.signal.aborted){
@@ -1451,7 +1469,8 @@ function readGame(G,chars,player,int,str){
       result:G.result?{show:!!G.result.show}:null,facts:player.facts,partner:NAMES.includes(G.partner)?G.partner:'',
       night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
       unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],700)]),
-      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You']:[])])};
+      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])])};
+    if(G.short)g.short=true;
     if(int(G.sb,0,5))g.sb=G.sb;if(int(G.bb,0,5))g.bb=G.bb;
     if(Array.isArray(G.wear)&&G.wear.length){
       need(G.wear.length<=60);
