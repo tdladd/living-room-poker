@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://openrouter.ai; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://openrouter.ai https://api.anthropic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1d1718">
-<title>Living room poker</title>
+<title>Poker night</title>
 <style>
+/* two modes: body.family is the Middle-earth look */
 /* layout: fixed table on top, scrolling log in the middle, betting bar at the bottom. One evening look. */
 :root{color-scheme:dark;--room:#1d1718;--couch:#2b3f42;--chair:#4a3230;--felt:#24503f;--brass:#d9a85b;--ink:#f1e8da;--dim:#b3a495;--card:#fbf6ea;--red:#b3282d;--black:#1b1b20;
 --display:'Fraunces',Georgia,serif;--body:'Inter',system-ui,sans-serif}
@@ -38,17 +39,16 @@ button:disabled{opacity:.4}
 #card small{display:block;color:var(--dim);font-size:13px;margin-bottom:12px}
 #card #cdone{width:100%;min-height:46px}
 .fact{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.fact button{min-height:40px;padding-inline:10px;flex:none}
-.seat .holds{grid-column:1/-1;font-size:12px;line-height:16px;padding-bottom:3px;color:#e8d3b0;white-space:normal}
+.fact button{min-height:28px;padding-block:3px;padding-inline:10px;flex:none}
 #potwear{font-size:12px;line-height:16px;color:#e8d3b0;padding:0 6px}
-.pieces{display:flex;gap:6px;align-items:center;overflow-x:auto}
-.pieces button{flex:none;min-height:42px;padding-inline:10px}
-.pieces button[aria-pressed=true]{outline:2px solid var(--brass);background:#6a4d2a}
+#itemmenu{position:absolute;left:0;right:0;bottom:100%;max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:8px;background:var(--room);border:1px solid var(--brass);border-radius:9px;z-index:3}
+#itemmenu button{flex:none;min-height:40px}
+button[aria-pressed=true]{outline:2px solid var(--brass);background:#6a4d2a}
 #log .deed{opacity:.75}
 #log .sale{color:#e8d3b0}
 .offer{margin:2px 0;font-size:14px;line-height:1.35}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.offers button{min-height:44px}
+.offers button{min-height:28px;padding-block:3px}
 #log .fact{display:block;color:var(--brass);font-style:italic}
 #games{position:fixed;inset:0;overflow-y:auto;background:var(--room);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px))}
 #games>div{max-width:488px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
@@ -81,16 +81,16 @@ button:disabled{opacity:.4}
 #log .win{font-weight:600;color:var(--brass)}
 #log .head{margin-top:8px;font-family:var(--display);color:var(--ink)}
 #log .board{color:#9fd0bb}
-#controls{display:flex;flex-direction:column;gap:4px}
+#controls{position:relative;display:flex;flex-direction:column;gap:4px}
 .btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
 .deal{grid-template-columns:3fr 1fr;gap:14px}
-.deal button{padding-block:11px}
-.btns button{min-height:46px}
-.quick button{min-height:42px;font-size:13px}
+.deal.one{grid-template-columns:1fr}
+.btns button{min-height:28px;padding-block:3px}
+.quick button{min-height:23px;padding:1px 4px;font-size:12px}
 input[type=range]{width:100%;height:34px;accent-color:var(--brass);margin:0}
 #log .chat{margin-block:3px}
 #typing{height:16px;font-size:12px;line-height:16px;color:var(--dim)}
-#say{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;gap:5px}
+#say{display:grid;grid-template-columns:44px minmax(0,1fr) 60px;gap:5px}
 #say button{min-height:44px}
 #gear{font-size:20px;line-height:1}
 input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;width:100%;min-height:44px;font:16px var(--body);color:var(--ink);background:#0006;border:1px solid #6a5759;border-radius:7px;padding:8px 10px}
@@ -109,10 +109,46 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 #setnote:empty{display:none}
 #setnote{min-height:20px;color:var(--brass)!important;font-size:14px!important}
 @media(max-height:560px){.quick,#amount{display:none}.seat,.seat .who{line-height:19px}} /* room for the talk while the keyboard is up */
+body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--brass:#d8b25a;--ink:#f0e9d6;--dim:#b0ab95}
+.family .seat{grid-template-columns:minmax(0,1fr) 56px 68px 90px}
+.family button:not(.primary,.who){background:#3c3f30}
+.family button.primary{background:var(--brass)}
+#gather{position:fixed;inset:0;background:var(--room);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 22px/1.35 var(--display);z-index:5}
+#lock{position:fixed;inset:0;overflow-y:auto;background:var(--room);padding:max(28px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px))}
+#lock>div{max-width:440px;margin:0 auto}
+#lock form,#haskey,#nokey{display:flex;flex-direction:column;gap:12px}
+#lock h1{font:600 30px/1.1 var(--display);margin:0 0 6px}
+#lock p{margin:0 0 6px;color:var(--dim);font-size:14px;line-height:1.45}
+#lock label{font-weight:600;font-size:14px}
+#lock label>:is(input,select){margin-top:5px;font-weight:400}
+#lock button{min-height:46px}
+#locknote,#makenote{color:var(--brass)!important;min-height:20px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;600;700&display=swap">
 </head><body>
-<div id="app">
+<div id="lock"><div>
+<h1>Poker night</h1><p>You need a key file and its password to play.</p>
+<p id="locknote" role="status"></p>
+<form id="opener" autocomplete="off">
+<div id="nokey"><button type="button" class="primary" id="pickkey">Choose your key file</button></div>
+<div id="haskey"><label>Password<input id="pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="primary" id="unlock">Open the game</button><button type="button" id="otherkey">Use a different key file</button></div>
+<button type="button" id="tomaker">Make a key file</button>
+<input type="file" id="keyinput" accept=".json,application/json,text/plain" hidden aria-label="Key file">
+</form>
+<form id="maker" hidden autocomplete="off">
+<p>For whoever sets up the game. The file holds an API key and the kind of game, locked with a password.</p>
+<label>Kind of game<select id="kind"><option value="family">Middle-earth family game</option><option value="pack">From a mode file</option></select></label>
+<div id="packrow" hidden><button type="button" id="pickpack">Choose the mode file</button> <span id="packname"></span><input type="file" id="packinput" accept=".json,application/json,text/plain" hidden aria-label="Mode file"></div>
+<div><label><span id="keylabel"></span><input id="newkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:400"><input type="checkbox" id="seekey" style="width:20px;height:20px;margin:0">Show the key</label><p id="keyhint"></p></div>
+<label id="modelrow" hidden>Text model<input id="newmodel" autocapitalize="off" spellcheck="false"></label>
+<label>Password, three or four plain words<input id="newpass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label>The same password again<input id="newpass2" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<p id="makenote" role="status"></p>
+<div id="madebox" hidden><button type="button" class="primary" id="usemade" style="width:100%">Use it on this device</button></div>
+<button class="primary" id="makego">Make the key file</button><button type="button" id="makeback">Back</button>
+</form></div></div>
+<div id="gather" role="status" hidden><span id="gathertext"></span></div>
+<div id="app" hidden>
 <div class="seats" id="seats"></div>
 <div id="table"><div class="board" id="board"></div><span id="info"></span><span id="pot"></span></div>
 <div id="potwear" hidden></div>
@@ -122,32 +158,29 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 <div id="controls"></div>
 </div>
 <form id="settings" hidden autocomplete="off"><div>
-<h1>Living room poker</h1>
-<div><label>OpenRouter API key<input name="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-or-…"></label>
-<div class="pair"><label class="check"><input type="checkbox" id="showkey">Show key</label><button type="button" id="forget">Forget key</button></div>
-<p>The key is saved in this browser on this phone and sent only to OpenRouter. Leave it empty to play without table talk.</p></div>
-<div><label>Text model<input name="model" autocapitalize="off" spellcheck="false"></label>
-<div class="pair"><p>Any OpenRouter text model name.</p><button type="button" id="setmodel">Use default</button></div></div>
+<div><h1 id="settitle"></h1><p id="setlead"></p></div>
+<label id="romancerow"><span id="romancelabel"></span><select name="romance"><option value="women">Women</option><option value="men">Men</option><option value="anyone">Anyone</option><option value="nobody">Nobody</option></select></label>
 <label>Table talk<select name="talk"><option value="off">Only when I speak to them</option><option value="quiet">Quiet</option><option value="normal">Normal</option><option value="lively">Lively</option></select></label>
 <label>Your name at the table<input name="pname" maxlength="30"></label>
-<div><label>Your character<textarea name="about" rows="3" maxlength="500"></textarea></label>
-<p>The others know this about you. It goes to OpenRouter with what you type, so leave out real details.</p></div>
-<label>What you're wearing, separated by commas<input name="clothes" maxlength="300" autocapitalize="off"></label>
-<label>Underwear, the last thing you could sell<input name="under" maxlength="40" autocapitalize="off"></label>
+<div><label>Your character<textarea name="about" rows="4" maxlength="900"></textarea></label>
+<p id="aboutnote"></p></div>
+<label><span id="clotheslabel"></span><input name="clothes" maxlength="300" autocapitalize="off"></label>
+<label id="underrow"><span id="underlabel"></span><input name="under" maxlength="40" autocapitalize="off"></label>
+<button type="button" id="invent" hidden>Invent another character for me</button>
 <p id="setnote" role="status"></p>
-<div class="ends"><button type="button" id="togames">Save or open</button><button type="button" id="settest">Test key</button><button class="primary" id="setgo">Start playing</button></div>
+<div class="ends"><button type="button" id="togames">Save or open</button><button type="button" id="settest">Test connection</button><button type="button" id="relock">Lock the game</button><button class="primary" id="setgo">Start playing</button></div>
 </div></form>
 <form id="card" hidden autocomplete="off" role="dialog" aria-labelledby="cname"><div>
-<h2 id="cname"></h2><p id="cbasic"></p>
-<dl><div id="clook"><dt>Looks</dt><dd id="clooks"></dd></div><dt>Wearing now</dt><dd id="cwears"></dd><div id="csold"><dt>Sold</dt><dd id="csoldlist"></dd></div><div id="cheld"><dt>Holding</dt><dd id="cheldlist"></dd></div><dt>What you know</dt><dd id="cstory"></dd><div id="cfacts"><dt>What has come out</dt><dd id="cfactlist"></dd></div></dl>
-<div id="ctierow"><label>Who they are to you<input id="ctie" maxlength="80" placeholder="A friend"></label>
-<small>For example, my wife or my old bandmate. They will act like it. This goes to OpenRouter, so leave out real details.</small></div>
+<h2 id="cname"></h2><p id="cbasic"></p><p id="cstats"></p>
+<dl><div id="clook"><dt>Looks</dt><dd id="clooks"></dd></div><dt id="cwearhead"></dt><dd id="cwears"></dd><div id="csold"><dt>Sold</dt><dd id="csoldlist"></dd></div><div id="cheld"><dt>Holding</dt><dd id="cheldlist"></dd></div><div id="cbond"><dt id="cbondhead"></dt><dd id="cbondlist"></dd></div><dt>What you know</dt><dd id="cstory"></dd><div id="cfacts"><dt>What has come out</dt><dd id="cfactlist"></dd></div></dl>
+<div id="ctierow"><label>Rewrite what they are to you<input id="ctie" maxlength="80" placeholder="Leave empty to keep it"></label>
+<small id="ctienote"></small></div>
 <button class="primary" id="cdone">Done</button>
 </div></form>
 <form id="games" hidden autocomplete="off"><div>
 <h1>Save, open or start over</h1>
 <h2>Save this game</h2>
-<p>Keeps the table, your character and the others, with everything that has come out about them. Your OpenRouter key is not in the file. The file does hold everyone's cards and secrets, so don't read it if you want surprises.</p>
+<p>Keeps the table, your character and the others, with everything that has come out about them. Your API key is not in the file. The file does hold everyone's cards and secrets, so don't read it if you want surprises.</p>
 <button type="button" class="primary" id="gsave">Save to a file</button>
 <p id="gnote" role="status"></p>
 <h2>Open a saved file</h2>
@@ -155,14 +188,27 @@ input:not([type=range],[type=checkbox]),textarea,select{box-sizing:border-box;wi
 <input type="file" id="gfile" accept=".json,application/json,text/plain" hidden aria-label="Saved game file">
 <div id="gopened" hidden><p id="ginfo"></p><button type="button" class="primary" id="gcontinue">Continue that game</button><button type="button" id="greuse">New game with those characters</button></div>
 <h2>Start a new game</h2>
-<p>Everyone gets fresh chips and clothes. The same characters remember what has come out, and keep any clothing they hold from someone else.</p>
+<p id="gfresh"></p>
 <button type="button" id="gsame">Same characters</button>
 <button type="button" id="gnew">New characters</button>
 <button id="gclose">Back to the table</button>
 </div></form>
 <script>
+// ---- two modes ----
+// M is the mode in use: the family mode built into this page, or a mode that came inside a key file. It holds every text that
+// differs between modes. K is the unlocked key. Both are empty until a key file has been opened with its password.
+let M=null,K=null;
+const T=(k,v={})=>(M.t[k]??'').replace(/\{(\w+)\}/g,(m,n)=>n in v?v[n]:m);
+// Dollars become gold where the mode says so. plain: only the money, for text sent to the model.
+let WORDS=[];
+function coin(t,plain){
+  if(M?.money!=='gold')return t;
+  t=String(t).replace(/\$(\d[\d,]*)\/\$(\d[\d,]*)/g,'$1/$2 gold').replace(/\$(\d[\d,]*\d|\d)/g,'$1 gold');
+  for(const [r,to] of plain?WORDS.filter(w=>w[1]==='gold'):WORDS)t=t.replace(r,m=>m[0]!==m[0].toLowerCase()?to[0].toUpperCase()+to.slice(1):to);
+  return t;
+}
 // Pure poker engine: no DOM. Cards are 0..51 (rank = c>>2, 0=deuce; suit = c&3).
-const NAMES=['Marisol','Devon','Priya','Callum','Ingrid','Theo'];
+const NAMES=[];
 const rnd=n=>Math.floor(Math.random()*n);
 // Risk appetite, 0 to 4. Each column below is one level.
 const RISK=['cautious','careful','balanced','bold','reckless'];
@@ -193,7 +239,7 @@ const CATS=['high card','a pair','two pair','three of a kind','a straight','a fl
 const handName=v=>CATS[Math.floor(v/371293)];
 
 function newGame(){
-  const names=shuffle(NAMES.slice()).slice(0,5);
+  const names=castNames();
   const skills=['beginner','intermediate','advanced'];
   const nerves=shuffle([0,1,2,3,4]); // one of each at every table, in secret
   const players=['You',...names].map((n,i)=>({name:n,stack:1000,skill:i?skills[rnd(3)]:null,risk:i?nerves[i-1]:null,cards:[],bet:0,total:0,folded:true,acted:false,aggr:0,last:''}));
@@ -204,11 +250,11 @@ const live=g=>g.players.filter(p=>!p.folded);
 const canAct=p=>!p.folded&&p.stack>0;
 const pot=g=>g.players.reduce((s,p)=>s+p.total,0);
 function nextSeat(g,from,test){for(let k=1;k<=6;k++){const i=(from+k)%6;if(test(g.players[i],i))return i}return -1}
-function say(g,t,cls){g.log.push([t,cls||'']);if(cls!=='chat'&&typeof events!=='undefined')events.push(g.log.at(-1));if(g.log.length>300)g.log.shift()}
-// ---- clothing as chips ----
-// g.wear lists every piece of clothing: whose it is (of), who has it now (at), and its price once sold (value).
+function say(g,t,cls){if(cls!=='chat')t=coin(t);g.log.push([t,cls||'']);if(cls!=='chat'&&typeof events!=='undefined')events.push(g.log.at(-1));if(g.log.length>300)g.log.shift()}
+// ---- belongings as chips ----
+// g.wear lists every piece people own, clothes in one mode and treasures in the other: whose it is (of), who has it now (at), and its price once sold (value).
 // A sold piece is a chip for that amount, counted in its holder's stack. It can't be split. If its holder has no cash left
-// and owes less than it is worth, it goes in anyway at a "sale price": it is worth only that amount from then on. When its owner wins it back it is clothing again and leaves the chips.
+// and owes less than it is worth, it goes in anyway at a "sale price": it is worth only that amount from then on. When its owner wins it back it is just a belonging again and leaves the chips.
 const held=(g,i)=>(g.wear||[]).filter(w=>w.at===i&&w.of!==i&&!w.pot);
 const cashOf=(g,i)=>g.players[i].stack-held(g,i).reduce((s,w)=>s+w.value,0);
 const worthSum=l=>l.reduce((s,w)=>s+w.value,0);
@@ -289,7 +335,7 @@ function startHand(g){
     const dist=i=>(i-g.orbit+6)%6;
     if(dist(g.button)<=dist(prev)){g.level++;const [s,b]=blinds(g);say(g,`Blinds go up to $${s}/$${b}.`,'note')}
   }
-  g.hand++;g.board=[];g.result=null;g.street='preflop';
+  g.hand++;g.board=[];g.result=null;g.hold=false;g.street='preflop';
   g.deck=shuffle([...Array(52).keys()]);
   for(const p of g.players){p.cards=seated(p)?[g.deck.pop(),g.deck.pop()]:[];p.folded=!seated(p);p.bet=p.total=p.aggr=0;p.acted=false;p.last=''}
   const [sb,bb]=blinds(g);
@@ -305,12 +351,18 @@ function startHand(g){
   return true;
 }
 const needs=(g,p)=>canAct(p)&&(!p.acted||p.bet<g.currentBet);
+// Once someone is all in, the game stops after every action and every card until you press Continue.
+const hot=g=>live(g).some(p=>!p.stack);
 function advance(g,from){
   if(live(g).length===1)return finish(g);
   const actors=g.players.filter(canAct);
   const moot=actors.length===0||(actors.length===1&&actors[0].bet>=Math.max(...live(g).map(p=>p.bet)));
   const n=moot?-1:nextSeat(g,from,p=>needs(g,p));
-  if(n>=0){g.turn=n;return}
+  if(n>=0){g.turn=n;if(hot(g))g.hold=true;return}
+  if(hot(g)){g.turn=-1;g.hold=true;return}
+  dealStreet(g);
+}
+function dealStreet(g){
   if(g.street==='river')return finish(g);
   const next={preflop:['flop',3],flop:['turn',1],turn:['river',1]}[g.street];
   g.street=next[0];
@@ -385,7 +437,7 @@ function finish(g){
   g.players.forEach((p,i)=>{const won=p.stack-before[i];if(won>0){const net=won-p.total;if(net>0)say(g,`${p.name} ${i?'wins':'win'} $${won}.`,'win');else say(g,`$${won} goes back to ${i?p.name:'you'}.`)}});
   settleWear(g,start);
   g.players.forEach((p,i)=>{if(p.total&&!p.stack)say(g,`${p.name} ${i?'is':'are'} out of chips.`,'note')});
-  g.result={show};g.street='idle';g.turn=-1;
+  g.result={show,big:show&&g.players.some(p=>p.total&&!p.folded&&before[g.players.indexOf(p)]===0)};g.hold=false;g.street='idle';g.turn=-1;
   for(const p of g.players){p.total=0;p.bet=0}
 }
 
@@ -447,7 +499,7 @@ function decide(g,i){
       if(to>L.maxTo*.6){if(eq>T('shoveAt'))to=L.maxTo;else to=L.toCall?0:Math.round(P*(.25+Math.random()*.15))} // a smaller bet, but never a token one
       // the more of the stack a raise puts in, the better the hand has to be
       if(to&&(!sneak||to>L.maxTo*.6)&&eq<T('floor')+T('commit')*Math.min(1,(p.total+to-p.bet)/(p.total+p.stack)))to=0;
-      if(to&&L.minTo>to*1.3&&eq<T('shoveAt'))to=0; // a clothing chip would make this far bigger than intended
+      if(to&&L.minTo>to*1.3&&eq<T('shoveAt'))to=0; // a sold piece would make this far bigger than intended
       if(to)return ['raise',to];
     }
   }
@@ -459,11 +511,110 @@ function decide(g,i){
   return eq>=need?['call']:['fold'];
 }
 
-const KEY='lrp-test-1';
+// ---- relationships ----
+// Dealt at random between any two people, the player ('You') included. The kinds come from the mode.
+const FAMILY=/\b(mom|mum|mommy|mother|dad|daddy|father|parents?|son|daughter|sister|brother|siblings?|twin|aunt|uncle|niece|nephew|cousins?|grand(ma|pa|mother|father|son|daughter)|step-?(mom|mum|mother|dad|father|son|daughter|sister|brother)|half-?(sister|brother)|(mother|father|sister|brother|son|daughter)-in-law|family|related)\b/i;
+// a and b are what each of the two is told, with {o} for the other. b is null when they don't know. grown, young, woman and same say who a kind can fit.
+let KINDS={};
+const badTie=t=>M.family?!clean(t):underage(t)||FAMILY.test(t);
+const nameOf=n=>n==='You'?cfg.name||BLANK.name:n;
+const bondOf=(x,y)=>g.bonds.find(r=>(r.a===x&&r.b===y)||(r.a===y&&r.b===x));
+// What `who` knows about their tie with `other`, in the words "you ..."
+function between(r,who,other){
+  if(!r)return '';
+  if(r.now)return r.now;
+  const t=KINDS[r.kind]?.[r.a===who?'a':'b'];
+  return t?t.replaceAll('{o}',nameOf(other)):'';
+}
+// What a bystander knows: nothing about secrets.
+function bystander(r){
+  if(r.secret)return '';
+  return (r.now||KINDS[r.kind]?.all||'').replaceAll('{a}',nameOf(r.a)).replaceAll('{b}',nameOf(r.b));
+}
+const hush=p=>!!STORIES.find(s=>s.id===p.story)?.hush; // a story that keeps someone out of random romances
+const personOf=n=>n==='You'?{people:cfg.people||'',age:cfg.age,child:false}:CAST.find(c=>c.name===n);
+// Does a kind of tie suit these two? a and b are the names in those places.
+function fits(k,a,b){
+  const at={a:personOf(a),b:personOf(b)};
+  return (k.grown||'').split('').every(q=>!at[q].child)&&(k.young||'').split('').every(q=>at[q].child)&&!(k.woman&&at[k.woman].gender!=='woman')
+    &&(!k.same||!!at.a.people&&at.a.people===at.b.people)&&(!k.peers||!!at.a.child===!!at.b.child)
+    &&(!k.gap||at.a.age-at.b.age>=k.gap)&&(!k.near||Math.abs(at.a.age-at.b.age)<=.5*Math.max(at.a.age,at.b.age)); // unknown ages never pass
+}
+function loveAllowed(g,x,y){
+  if(M.family)return false;
+  if(x==='You'||y==='You'){
+    const o=g.players.find(p=>p.name===(x==='You'?y:x)),want=cfg.romance||'women';
+    const gender=CAST.find(c=>c.name===o.name).gender;
+    if(want==='nobody'||(want!=='anyone'&&want!==(gender==='woman'?'women':'men')))return false;
+    return !hush(o);
+  }
+  const [p,q]=[x,y].map(n=>g.players.find(o=>o.name===n));
+  return !(hush(p)||hush(q))||CAST.find(c=>c.name===x).gender===CAST.find(c=>c.name===y).gender;
+}
+function makeBonds(g){
+  const names=g.players.slice(1).map(p=>p.name),taken=new Set(),bonds=[];
+  const add=(x,y,love)=>{
+    if(love&&!loveAllowed(g,x,y))return false;
+    // either of the two can be a
+    const [a,b]=Math.random()<.5?[x,y]:[y,x];
+    // one serious attachment each
+    const ok=Object.keys(KINDS).filter(k=>!!KINDS[k].love===love&&!(KINDS[k].serious&&(taken.has(x)||taken.has(y)))&&fits(KINDS[k],a,b));
+    if(!ok.length)return false;
+    const kind=pick(ok);if(KINDS[kind].serious){taken.add(x);taken.add(y)}
+    bonds.push({a,b,kind,...(KINDS[kind].secret?{secret:true}:{})});return true;
+  };
+  // you: one romantic tie if you want them, and one or two others
+  const mine=shuffle(names.slice()),first=mine.find(n=>loveAllowed(g,'You',n));
+  if(first)add('You',first,true);
+  for(const n of mine.filter(n=>n!==first).slice(0,1+rnd(2)))add('You',n,false);
+  const pairs=[];names.forEach((x,i)=>names.slice(i+1).forEach(y=>pairs.push([x,y])));
+  // people a backstory already links are left to the backstory
+  const free=shuffle(pairs.filter(([x,y])=>!g.players.some(p=>(p.name===x&&p.someone===y)||(p.name===y&&p.someone===x))));
+  free.slice(0,4).forEach(([x,y],k)=>{if(!add(x,y,k<2))add(x,y,false)});
+  // ties written in characters.json, or typed before this game had random ones
+  for(const n of names){
+    const typed=(g.hand>0&&cfg.ties?.[n])||CAST.find(c=>c.name===n).tie;
+    if(!typed||badTie(typed))continue;
+    const old=bonds.findIndex(r=>[r.a,r.b].includes('You')&&[r.a,r.b].includes(n));if(old>=0)bonds.splice(old,1);
+    bonds.push({a:'You',b:n,kind:'typed',now:`To ${nameOf('You')}, ${n} is: ${typed}.`});
+  }
+  return bonds;
+}
+// Keeps only sound entries from a saved game.
+function cleanBonds(list,names){
+  const all=['You',...names];
+  return (Array.isArray(list)?list:[]).filter(r=>r&&all.includes(r.a)&&all.includes(r.b)&&r.a!==r.b&&(Object.hasOwn(KINDS,r.kind)||typeof r.now==='string')).slice(0,15)
+    .map(r=>{const now=typeof r.now==='string'?r.now.slice(0,160):'';return {a:r.a,b:r.b,kind:Object.hasOwn(KINDS,r.kind)?r.kind:'typed',...(r.secret?{secret:true}:{}),...(now&&!badTie(now)?{now}:{})}});
+}
+// The text model reads the new talk and says whether it changed how two people stand.
+function bondPrompt(talk){
+  const me=nameOf('You'),names=[...g.players.slice(1).map(p=>p.name),me];
+  const now=g.bonds.map(r=>`${nameOf(r.a)} & ${nameOf(r.b)}: ${r.now||(KINDS[r.kind].all||KINDS[r.kind].a.replace(/\bYou\b/,nameOf(r.a))).replaceAll('{a}',nameOf(r.a)).replaceAll('{b}',nameOf(r.b)).replaceAll('{o}',nameOf(r.b))}`);
+  return [{role:'system',content:T('bondSys',{names:names.join(', ')})},
+    {role:'user',content:`How they stood:\n${now.join('\n')}\n\nNew talk:\n${talk}`}];
+}
+function readBonds(answer){
+  const me=nameOf('You'),all=[...g.players.slice(1).map(p=>p.name),me],out=[];
+  for(const m of String(answer).matchAll(/CHANGE\s*\|\s*([^|\n]+?)\s*\|\s*([^|\n]+?)\s*\|\s*([^\n]+)/g)){
+    const [x,y]=[m[1],m[2]].map(n=>all.find(a=>a.toLowerCase()===n.replace(/\*/g,'').trim().toLowerCase())),now=m[3].replace(/[*"]/g,'').trim().slice(0,160);
+    if(!x||!y||x===y||now.length<8||badTie(now)||!now.includes(x)||!now.includes(y))continue;
+    out.push([x===me?'You':x,y===me?'You':y,now]);
+  }
+  return out.slice(0,2);
+}
+function applyBond([x,y,now]){
+  let r=bondOf(x,y);
+  if(r?.now===now)return;
+  if(!r)g.bonds.push(r={a:x,b:y,kind:'typed'});
+  r.now=now;
+  if(x==='You'||y==='You')say(g,`Something has shifted between you and ${x==='You'?y:x}. See your card.`,'fact');
+}
+
+let KEY='';
 const chosen=new Set(); // your held pieces picked for the next bet
 let g,timer=null,toEnd=true;
 const $=id=>document.getElementById(id);
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=coin(text);return e};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(g))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.players.length===6)return s}catch(e){}return null}
 function cardEl(c){
@@ -482,7 +633,7 @@ function named(i,name){
 const SEATS=[1,2,3,4,5,0];
 function render(){
   const [sb,bb]=blinds(g);
-  $('info').textContent=`Hand ${g.hand} · $${sb}/$${bb}`;
+  $('info').textContent=coin(`Hand ${g.hand} · $${sb}/$${bb}`);
   $('seats').replaceChildren(...SEATS.map(i=>{
     const p=g.players[i],gone=!p.stack&&!p.cards.length;
     const out=gone||(p.folded&&g.street!=='idle');
@@ -493,16 +644,15 @@ function render(){
     else if(p.cards.length&&!p.folded)hole.append(el('span','back'),el('span','back'));
     line.dataset.i=i;
     line.append(named(i,p.name),hole,el('span','stack',gone?'out':'$'+cashOf(g,i)),el('span','act',p.last+(p.bet?' $'+p.bet:'')));
-    const has=held(g,i);if(has.length)line.append(el('span','holds',`+ ${has.length} piece${has.length>1?'s':''} to bet, $${worthSum(has)}: ${has.map(w=>`${pieceName(g,w)} $${w.value}`).join(', ')}`));
     return line;
   }));
-  $('pot').textContent=g.street==='idle'?'':'Pot $'+pot(g);
-  const inPot=(g.wear||[]).filter(w=>w.pot);$('potwear').hidden=!inPot.length;$('potwear').textContent='In the pot: '+inPot.map(w=>`${pieceName(g,w)} $${w.value}`).join(', ');
+  $('pot').textContent=g.street==='idle'?'':coin('Pot $'+pot(g));
+  const inPot=(g.wear||[]).filter(w=>w.pot);$('potwear').hidden=!inPot.length;$('potwear').textContent=coin('In the pot: '+inPot.map(w=>`${pieceName(g,w)} $${w.value}`).join(', '));
   $('board').replaceChildren(...[0,1,2,3,4].map(k=>cardEl(g.board[k])));
   controls();
   renderLog();
 }
-const COLOR={You:'#f2c665',Marisol:'#ff9d86',Devon:'#8fc4ff',Priya:'#d7a9ff',Callum:'#a5e07f',Ingrid:'#74e4da',Theo:'#ff9dcd'};
+const COLOR={You:'#f2c665'};
 function tint(tag,name,text,cls){const e=el(tag,cls,text);e.style.setProperty('--c',COLOR[name]||'inherit');return e}
 // Speech is in the speaker's colour. A line that is only *an action* reads as narration: "Marisol glares at you."
 function logLine([t,c,who]){
@@ -532,14 +682,25 @@ function renderLog(){
 }
 function btn(label,fn,cls){const b=el('button',cls,label);b.onclick=fn;return b}
 function row(cls,...kids){const d=el('div','btns '+cls);d.append(...kids);return d}
+let itemsOpen=false;
 function controls(){
   const c=$('controls');c.replaceChildren();
+  if(g.offer?.t==='scene'){
+    const o=g.offer,more=o.beats?.length;
+    c.append(el('p','offer',`${g.players[o.b].name} is bargaining for ${g.players[o.s].name}'s ${o.item}.`));
+    if(o.auto){c.append(row('deal',btn(g.players[0].stack?'Deal next hand':'Watch the next hand',dealOn,'primary'),btn('Save / new',()=>openGames())));return}
+    c.append(row('deal one',btn(more?'Continue':'Seal the deal',()=>{if(g.offer.beats?.length){toEnd=true;nextBeat();save();controls()}else sealScene()},'primary')));return;
+  }
   if(g.offer&&(!chatOn()||g.offer.buttons)){offerCard(c);return}
   if(chatOn()&&dealStrip(c))return;
+  if(g.hold&&g.street!=='idle'){
+    const all=live(g).filter(p=>!p.stack).map(p=>p.name);
+    c.append(el('p','offer',`${all.join(' and ')} ${all.length>1||all[0]==='You'?'are':'is'} all in.`),row('deal one',btn('Continue',proceed,'primary')));return;
+  }
   if(g.street==='idle'){
     const left=g.players.filter(p=>p.stack>0);
     if(left.length<2){
-      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${TOLERANCE[p.tolerance]} alcohol tolerance, ${CHATTY[p.chatty]}`).join('; ')}.`),row('',...rejoin(),btn('Start a new game',()=>openGames(),'primary')));
+      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${CAST.find(c=>c.name===p.name)?.child?'':TOLERANCE[p.tolerance]+' alcohol tolerance, '}${CHATTY[p.chatty]}`).join('; ')}.`),row('',...rejoin(),btn('Start a new game',()=>openGames(),'primary')));
     }else{
       cashTip(c);const back=rejoin();if(back.length)c.append(row('',...back));
       const again=btn('Save / new',()=>openGames());
@@ -551,15 +712,18 @@ function controls(){
   const L=legal(g,0),me=g.players[0];
   const mine=held(g,0),use=()=>mine.filter(w=>chosen.has(w));
   for(const w of chosen)if(!mine.includes(w))chosen.delete(w);
-  const go=(t,to)=>{const u=use();chosen.clear();g.offer=null;toEnd=true;act(g,t,to,u);step()};
+  const go=(t,to)=>{const u=use();chosen.clear();itemsOpen=false;g.offer=null;toEnd=true;act(g,t,to,u);step()};
   const fold=btn('Fold',()=>go('fold'));fold.disabled=!L.toCall;
   const call=btn(!L.toCall?'Check':L.toCall>=me.stack?`All in $${L.toCall}`:`Call $${L.toCall}`,()=>go('call'));
-  if(canSellNow(g,0)&&chatOn()&&!g.offer)c.append(el('p','offer','To get more chips into this hand, offer someone a piece of your clothing in the chat.'));
-  if(canSellNow(g,0)&&!chatOn())c.append(row('',btn('Sell something for more chips',()=>{g.offer={t:'sell',mid:true};step()})));
-  // pieces you hold: tap one to put it into your next call or raise
-  if(mine.length){
-    const d=el('div','pieces');d.append(el('span','offer','Bet with'));
-    mine.forEach(w=>{const b=btn(`${w.item} $${w.value}`,()=>{chosen.has(w)?chosen.delete(w):chosen.add(w);controls()});b.setAttribute('aria-pressed',chosen.has(w));d.append(b)});c.append(d);
+  // one button for the pieces you hold: tap it, then tap what goes into your next call or raise
+  const selling=canSellNow(g,0)&&!chatOn(),total=worthSum(use());
+  const item=btn(total?`Item $${total}`:'Item',()=>{itemsOpen=!itemsOpen;controls()});
+  item.disabled=!mine.length&&!selling;item.setAttribute('aria-expanded',itemsOpen);if(total)item.setAttribute('aria-pressed',true);
+  if(itemsOpen&&!item.disabled){
+    const d=el('div');d.id='itemmenu';
+    mine.forEach(w=>{const b=btn(`${w.item} $${w.value}`,()=>{chosen.has(w)?chosen.delete(w):chosen.add(w);controls()});b.setAttribute('aria-pressed',chosen.has(w));d.append(b)});
+    if(selling)d.append(btn('Sell something for more chips',()=>{itemsOpen=false;g.offer={t:'sell',mid:true};step()}));
+    d.append(btn('Done',()=>{itemsOpen=false;controls()},'primary'));c.append(d);
   }
   const picked=worthSum(use()),note=t=>c.append(el('p','offer',t)),fits=!L.toCall||picked<=L.toCall;
   if(L.sale&&!picked)note(`You're short of cash, so calling puts in ${pieceName(g,L.sale.piece)} at a sale price: $${L.sale.to} instead of $${L.sale.piece.value}, for good.`);
@@ -567,40 +731,29 @@ function controls(){
   const cant=L.canRaise&&L.maxTo<L.minTo;
   if(picked&&L.toCall&&!cant&&L.canRaise)note(fits?'Goes in whether you call or raise.':'Worth more than the call, so it only goes in if you raise.');
   if(picked&&(cant||!L.canRaise))note(fits?'Goes in with your call.':"Too much for this call, and you can't raise with it.");
-  if(!L.canRaise||cant){c.append(row('',fold,call));return}
+  if(!L.canRaise||cant){c.append(row('',fold,call,item));return}
   const slider=el('input');slider.type='range';slider.id='amount';slider.min=L.minTo;slider.max=L.maxTo;slider.value=L.minTo;slider.setAttribute('aria-label','Raise amount');
   const raise=btn('',()=>go('raise',Math.max(L.minTo,me.bet+spend(g,0,+slider.value-me.bet,false,use()).amt)),'primary');
-  const label=()=>{const v=Math.max(L.minTo,me.bet+spend(g,0,+slider.value-me.bet,false,use()).amt);raise.textContent=v>=me.bet+me.stack?`All in $${v}`:(g.currentBet?'Raise to $':'Bet $')+v};
+  const label=()=>{const v=Math.max(L.minTo,me.bet+spend(g,0,+slider.value-me.bet,false,use()).amt);raise.textContent=coin(v>=me.bet+me.stack?`All in $${v}`:(g.currentBet?'Raise to $':'Bet $')+v)};
   slider.oninput=label;
   const set=v=>{slider.value=Math.max(L.minTo,Math.min(L.maxTo,Math.round(v)));label()};
   const full=pot(g)+L.toCall;
-  c.append(row('quick',btn('Minimum',()=>set(L.minTo)),btn('½ pot',()=>set(g.currentBet+full/2)),btn('Pot',()=>set(g.currentBet+full)),btn(picked&&L.maxTo<me.bet+me.stack?'Most':'All in',()=>set(L.maxTo))),slider,row('',fold,call,raise));
+  c.append(row('quick',btn('Minimum',()=>set(L.minTo)),btn('½ pot',()=>set(g.currentBet+full/2)),btn('Pot',()=>set(g.currentBet+full)),item,btn(picked&&L.maxTo<me.bet+me.stack?'Most':'All in',()=>set(L.maxTo))),slider,row('',fold,call,raise));
   label();
 }
+function proceed(){g.hold=false;toEnd=true;if(g.street!=='idle'&&g.turn<0)dealStreet(g);step()}
 function step(){
-  clearTimeout(timer);market(g);remark();save();render();pump();
-  if(g.street!=='idle'&&g.turn>0&&!g.offer){
+  clearTimeout(timer);market(g);remark();save();render();pump();drift();
+  if(g.street!=='idle'&&g.turn>0&&!g.offer&&!g.hold){
     // give a comment on the last move a moment to arrive before the next one
     let held=0;const move=()=>{if(busy&&!document.hidden&&held++<15){timer=setTimeout(move,150);return}if(!sellMidHand(g,g.turn)){const d=decide(g,g.turn);act(g,d[0],d[1],flair(g,g.turn,d))}step()};
     timer=setTimeout(move,g.undo&&g.undo.at===moment()?4000:g.players[0].folded?450:900); // time to undo a misread deal
   }
 }
 // ---- who is at the table ----
-// Written by the player in characters.json. Cards, bets and hidden traits are dealt by code.
-const CAST=[
-  {"name": "Marisol", "gender": "woman", "age": 29, "looks": "Medium height, warm brown skin, long dark curly hair usually tied up, expressive eyebrows, a small gap in her front teeth.", "clothes": [["silver hoop earrings", "minor"], ["ankle boots", "standard"], ["denim jacket", "standard"], ["rust-colored blouse", "major"], ["black jeans", "major"]]},
-  {"name": "Devon", "gender": "man", "age": 34, "looks": "Tall and broad, dark brown skin, shaved head, neat short beard, reading glasses he keeps pushing up.", "clothes": [["wristwatch", "standard"], ["loafers", "standard"], ["mustard cardigan", "standard"], ["white oxford shirt", "major"], ["khaki trousers", "major"]]},
-  {"name": "Priya", "gender": "woman", "age": 26, "looks": "Petite, medium brown skin, sleek black bob, round gold glasses, sits cross-legged on everything.", "clothes": [["knitted scarf", "minor"], ["white sneakers", "standard"], ["oversized green sweater", "major"], ["plaid skirt", "major"], ["black tights", "minor"]]},
-  {"name": "Callum", "gender": "man", "age": 24, "looks": "Lanky, pale and freckled, messy ginger hair, flushes pink very easily.", "clothes": [["backwards baseball cap", "minor"], ["canvas sneakers", "standard"], ["flannel shirt", "standard"], ["faded band-free black t-shirt", "major"], ["ripped blue jeans", "major"]]},
-  {"name": "Ingrid", "gender": "woman", "age": 38, "looks": "Tall, fair skin, ash-blonde braid, strong jaw, calm pale eyes, laugh lines.", "clothes": [["amber pendant", "standard"], ["leather sandals", "standard"], ["long gray cardigan", "standard"], ["navy wrap dress", "major"]]},
-  {"name": "Theo", "gender": "man", "age": 31, "looks": "Average height, olive skin, wavy dark hair, permanent stubble, talks with his hands.", "clothes": [["leather bracelet", "minor"], ["suede boots", "standard"], ["corduroy blazer", "major"], ["burgundy henley", "major"], ["dark jeans", "major"]]}];
-const STORIES=[
-  {"id": "b1", "story": "Works as an ER nurse and came straight off a long week. Says tonight is only for unwinding, but hates losing.", "secret": "Has a crush on {someone} and keeps finding reasons to sit closer.", "voice": "Dry, quick, affectionate teasing."},
-  {"id": "b2", "story": "Teaches high school math and likes to mention probability.", "secret": "Is not nearly as good at poker as they let everyone believe.", "voice": "Precise, a bit lecturing, laughs at own jokes."},
-  {"id": "b3", "story": "Just quit a corporate job to open a bakery and is nervous about money.", "secret": "Is annoyed that {player} owes them $40 and keeps forgetting.", "voice": "Chatty and warm until money comes up."},
-  {"id": "b4", "story": "Plays guitar in bars and works odd jobs. Always has a story.", "secret": "Most of the best stories actually happened to {someone}.", "voice": "Expansive, dramatic, loves an audience."},
-  {"id": "b5", "story": "Recently moved back to town after a breakup and is trying to make friends again.", "secret": "Is thinking about asking {someone} out.", "voice": "Shy at first, bolder with each drink."},
-  {"id": "b6", "story": "Hosts this game and takes pride in the snacks and the house rules.", "secret": "Has a friendly rivalry with {someone} and badly wants to take their clothing chips.", "voice": "Cheerful, bossy, competitive."}];
+// Filled in by the mode: adult mode reads them from its pack, family mode has the text model make them up.
+const CAST=[],STORIES=[];
+const storyOf=p=>STORIES.find(x=>x.id===p.story).story.replaceAll('{someone}',p.someone);
 const FACES={
   naive:'You cannot hide how you feel about your cards. Your mood shows plainly in what you say.',
   stoic:'You give nothing away. You dodge talk about your cards with short, flat remarks.',
@@ -612,31 +765,315 @@ const pick=a=>a[rnd(a.length)];
 // Gives each opponent a backstory and secret traits. Safe to run on a game saved before chat existed.
 function deal(g){
   const cast=g.players.slice(1),free=shuffle(STORIES.filter(s=>!cast.some(p=>p.story===s.id)));
+  colorize(cast.map(p=>p.name));
+  g.defs={...g.defs,...Object.fromEntries(cast.map(p=>[p.name,CAST.find(c=>c.name===p.name)]))};
+  const added=[];
   for(const p of cast){
-    if(!p.story)p.story=free.pop().id;
+    if(M.family)p.story='g:'+p.name;
+    if(!STORIES.some(s=>s.id===p.story)){
+      const c=CAST.find(x=>x.name===p.name),k=free.findIndex(s=>s.genders?.includes(c.gender)??true);
+      p.story=(free.splice(k<0?free.length-1:k,1)[0]||pick(STORIES)).id;added.push(p);
+    }
     p.face??=pick(Object.keys(FACES));p.chatty??=rnd(3);p.tolerance??=rnd(3);p.drinks??=0;p.facts??=[];p.hints??=0;
-    p.someone??=pick(cast.filter(o=>o!==p)).name;
+    if(!cast.some(o=>o!==p&&o.name===p.someone))p.someone=undefined;
   }
-  g.night??=[];g.recent??=[];g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);
+  // Who each story is about: the right gender if it asks, and an office rival without another job.
+  const storyFor=p=>STORIES.find(s=>s.id===p.story);
+  for(const p of added){
+    const st=storyFor(p);let ok=cast.filter(o=>o!==p&&(!st.want||CAST.find(c=>c.name===o.name).gender===st.want));
+    if(st.freeJob)ok=ok.filter(o=>!storyFor(o).job);
+    if(!ok.length){const other=free.findIndex(s=>!s.freeJob&&!s.want);if(other>=0){p.story=free.splice(other,1)[0].id;p.someone=undefined}continue}
+    if(!ok.some(o=>o.name===p.someone))p.someone=pick(ok).name;
+  }
+  for(const p of cast)p.someone??=pick(cast.filter(o=>o!==p)).name;
+  g.night??=[];g.recent??=[];g.bonds??=makeBonds(g);g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);
   // Long speeches from before comments were kept short still show in the log, but no longer set the style.
   if(!g.short){g.short=true;for(const l of g.log)if(l[1]==='chat'&&l[2]!=='You'&&count(l[0])>LIMIT.hand)l[3]='old'}
 }
 // 0 sober to 3 drunk
 const drunk=p=>Math.min(3,Math.floor(p.drinks/(2+2*p.tolerance)));
 function pour(g){
-  for(const p of g.players.slice(1))if(Math.random()<(p.cards.length?.15:.22)){p.drinks++;say(g,`${p.name} ${pick(['pours another drink','opens another beer','tops up their glass'])}.`)}
+  for(const p of g.players.slice(1))if(Math.random()<(p.cards.length?.15:.22)){const kid=CAST.find(c=>c.name===p.name)?.child;if(!kid)p.drinks++;say(g,`${p.name} ${pick(kid?M.kidPours:M.pours)}.`)}
 }
 
-// ---- selling clothing ----
-// Prices and yes-or-no are decided here, in code. Computer characters have no underwear in the list at all, so they can never sell it.
-const worn=(g,i)=>g.wear.filter(w=>w.of===i&&w.at===i);
-const sellable=(g,i)=>{const all=worn(g,i),outer=all.filter(w=>!w.last);return outer.length?outer:all};
+// ---- characters written by the player, from an adult mode pack ----
+const CHILDLIKE=/\b(child(ren|like|ish)?|kid(like)?|teen(s|age|aged|ager|y)?|preteen|underage|minor|school ?(girl|boy)|little (girl|boy)|young (girl|boy)|baby ?faced?)\b/i;
+const LIKENESS=/\b(look ?-?alike|looks? (exactly |just |a lot )?like [A-Z]\w+|resembl\w+)\b/;
+let castProblems=[];
+const text=(v,n)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'';
+const unfit=t=>underage(t)||CHILDLIKE.test(t);
+function readPerson(a,no){
+  const name=text(a?.name,16),gender=a?.gender,age=a?.age,looks=text(a?.looks,300),who=name||`appearance ${no}`;
+  const skip=why=>{castProblems.push(`Skipped ${who}: ${why}.`);return null};
+  if(!/^[A-Z][A-Za-z'’-]+$/.test(name)||name==='You')return skip('the name must be one word starting with a capital letter');
+  if(gender!=='woman'&&gender!=='man')return skip('gender must be "woman" or "man"');
+  if(!Number.isInteger(age)||age<21||age>39)return skip('age must be a number from 21 to 39');
+  if(!looks)return skip('looks is empty');
+  const clothes=(Array.isArray(a.clothing)?a.clothing:[]).map(x=>[text(x?.item??x,40),x?.value]).filter(x=>x[0]).slice(0,8).map(([item,v])=>[item,['minor','standard','major'].includes(v)?v:worthOf(item)]);
+  if(!clothes.length)return skip('the clothing list is empty');
+  const under=text(a.underwear,100);
+  const all=[looks,under,...clothes.map(c=>c[0])].join('. ');
+  if(unfit(all))return skip('looks or clothing include something not allowed (under-age wording)');
+  if(LIKENESS.test(looks))return skip('characters can\'t be modelled on a real person');
+  const nick=(Array.isArray(a.nicknames)?a.nicknames:[]).map(n=>text(n,16)).filter(n=>/^[A-Za-z]+$/.test(n));
+  return {name,gender,age,looks,clothes,under,tie:text(a.tie,80),nick};
+}
+function readStory(b,no){
+  let story=text(b?.story,400),secret=text(b?.secret,400);const voice=text(b?.voice,200)||'Easy and friendly.',id=text(b?.id,20)||'story'+no;
+  if(!story||!secret){castProblems.push(`Skipped backstory ${id}: it needs both "story" and "secret".`);return null}
+  const all=[story,secret,voice,text(b.other_learns,300),text(b.state,200)].join(' ');
+  if(underage(all)){castProblems.push(`Skipped backstory ${id}: everyone has to be an adult.`);return null}
+  // {a man} and {a woman} mean {someone}, of that gender
+  const want=/\{a man\}/.test(all)?'man':/\{a woman\}/.test(all)?'woman':undefined,one=t=>t.replace(/\{a (man|woman)\}/g,'{someone}');
+  const genders=(Array.isArray(b.genders)?b.genders:[]).filter(x=>x==='woman'||x==='man');
+  return {id,story:one(story),secret:one(secret),voice,want,genders:genders.length?genders:['woman','man'],learns:one(text(b.other_learns,300)),state:text(b.state,200),freeJob:!!b.target_needs_free_job,job:!!b.has_job,...(b.hush?{hush:true}:{})};
+}
+function useCast(list){CAST.splice(0,CAST.length,...list);NAMES.splice(0,NAMES.length,...list.map(c=>c.name));for(const c of list)if(c.nick?.length)NICK[c.name]=c.nick.join('|')}
+function loadCast(d){
+  const seen=new Set(),ids=new Set();
+  const people=(d.appearances||[]).map((a,i)=>readPerson(a,i+1)).filter(c=>c&&!seen.has(c.name)&&seen.add(c.name));
+  const stories=(d.backstories||[]).map((b,i)=>readStory(b,i+1)).filter(s=>s&&!ids.has(s.id)&&ids.add(s.id));
+  if(people.length<5||stories.length<5)throw new Error('This key file does not hold five usable characters and five backstories. '+castProblems.join(' '));
+  useCast(people);STORIES.splice(0,STORIES.length,...stories);
+}
+// Someone in a saved game who has since been removed from the file keeps their old description.
+function restorePeople(game){
+  if(M.family)return adopt(game.defs,game.players.slice(1).map(p=>p.name));
+  for(const p of game.players.slice(1))if(!CAST.some(c=>c.name===p.name)&&game.defs?.[p.name]){const d=readPerson({...game.defs[p.name],clothing:game.defs[p.name].clothes?.map(([item,value])=>({item,value})),underwear:game.defs[p.name].under},0);if(d){CAST.push(d);NAMES.push(d.name)}}
+  return game.players.slice(1).every(p=>CAST.some(c=>c.name===p.name));
+}
+// Three women and two men, in any seats. If the file has too few of either, the others fill in.
+function castNames(){
+  const of=x=>shuffle(CAST.filter(c=>c.gender===x).map(c=>c.name));
+  const picked=[...of('woman').slice(0,3),...of('man').slice(0,2)];
+  return shuffle([...picked,...shuffle(NAMES.filter(n=>!picked.includes(n)))].slice(0,5));
+}
+const PALETTE=['#ff9d86','#8fc4ff','#d7a9ff','#a5e07f','#74e4da','#ff9dcd'];
+function colorize(names){
+  const used=new Set();
+  for(const n of names){let c=COLOR[n];if(!c||used.has(c))c=PALETTE.find(x=>!used.has(x)&&!names.some(o=>o!==n&&COLOR[o]===x))||PALETTE.find(x=>!used.has(x));COLOR[n]=c;used.add(c)}
+}
+
+// ---- family mode ----
+// Everything family mode says and is told. An adult mode is not in this page: its words arrive inside a locked key file.
+const FAMILY_MODE={
+  title:'Poker in Middle-earth',model:'claude-haiku-5-5',money:'gold',layers:false,
+  lead:'A friendly game at a wayside inn. The other players are voiced by an AI, so they can be wrong or odd. Tell a parent if anything they say bothers you.',
+  labels:{about:'The others know this about you. What you type is sent to Anthropic, which runs the AI, so leave out your real name, school, address and other real details.',clothes:'Three things you carry, separated by commas'},
+  words:[['\\bCash in\\b','Trade in'],['\\bcash\\b','coin'],['\\bchips\\b','gold'],['\\bpieces\\b','items'],['\\bpiece\\b','item']],
+  blank:{talk:'normal',name:'Wanderer',about:'A traveler with muddy boots, a good ear for songs and no wish to say where the road began.',ties:{},clothes:'worn traveling cloak, brass compass, walking staff',under:''},
+  pours:['pours another mug of ale','calls for more mead','refills a cup of dark wine','lights a pipe of pipe-weed','tops up a tankard of beer'],
+  kidPours:['refills a mug of warm cider','takes another honey cake','asks for more blackberry cordial','butters a third slice of seed-cake'],
+  tasks:['tell the table how you got a scar','sing a line of a marching song','give everyone here a compliment','admit who the best player at the table is','tell a riddle','do your best impression of a grumpy dwarf'],
+  subjects:['the best or worst meal they ever had on the road','a journey they still think about','something from when they were small','the strangest creature they ever saw','what they would do with a dragon\'s hoard','a song or tale they love','their kin','a rumor from the East','a small thing that annoys them about other peoples','a promise they have not kept yet','an innkeeper with a story','what they miss most about home'],
+  twists:['the item is handed over with a formal oath, like a surrendered banner','the seller has to tell the tale of how they came by it','the seller gets to say a proper farewell to it, out loud','the buyer has to swear to keep it polished until it is won back','the whole table sings a verse while it changes hands','the seller must answer a riddle, and the price stands either way','the buyer has to give it a grand new name','the seller has to teach the buyer how to use or wear it properly','the buyer places it at the center of the table like a treasure from a hoard','the seller has to tell one true thing about themselves','the buyer must promise a favor on the road, to be claimed later','the seller stages a dramatic last stand first','the innkeeper is called over as a witness','the buyer has to guess what it has seen on its travels','a toast is raised to the item, in whatever each person is drinking','the seller gets to set one rule for how it must be treated'],
+  styles:['as solemn as a coronation in Minas Tirith','like a dwarf haggling over a mine','like a hobbit selling prize vegetables','like an elf reciting very old verse','like a wizard who knows more than he says','with the pomp of a royal herald','like a market trader in Lake-town','like a storyteller by the fire'],
+  // Ties between people. grown: must be an adult. young: must be a child. same: both of one people. peers: both adults or both children.
+  kinds:{
+    oldFriends:{peers:1,near:1,a:'{o} is your childhood friend. You have known each other most of your lives.',b:'{o} is your childhood friend. You have known each other most of your lives.',all:'{a} and {b} are childhood friends.'},
+    newFriends:{a:'You and {o} became friends only recently and are still finding each other out.',b:'You and {o} became friends only recently and are still finding each other out.',all:'{a} and {b} became friends recently.'},
+    companions:{a:'You and {o} are traveling companions and have shared many a campfire.',b:'You and {o} are traveling companions and have shared many a campfire.',all:'{a} and {b} are traveling companions.'},
+    squire:{grown:'a',a:'{o} is your squire.',b:'You are {o}\'s squire. You look after their gear and want to prove yourself.',all:'{b} is {a}\'s squire.'},
+    liege:{grown:'ab',a:'You are {o}\'s liege-lord. They have sworn you service.',b:'{o} is your liege-lord, which makes winning their gold delicate.',all:'{a} is {b}\'s liege-lord.'},
+    shield:{grown:'b',a:'{o} is your sworn shield and takes the duty very seriously.',b:'You are {o}\'s sworn shield. You have promised to keep them safe.',all:'{b} is {a}\'s sworn shield.'},
+    mentor:{grown:'a',a:'You are teaching {o} your craft.',b:'{o} is your mentor. You are learning their craft, slowly.',all:'{a} is {b}\'s mentor.'},
+    comrades:{grown:'ab',a:'You and {o} once stood side by side in a battle.',b:'You and {o} once stood side by side in a battle.',all:'{a} and {b} once fought side by side.'},
+    rivals:{peers:1,a:'You and {o} are old rivals who can never let a contest go.',b:'You and {o} are old rivals who can never let a contest go.',all:'{a} and {b} are old rivals.'},
+    guide:{grown:'a',a:'{o} has hired you as a guide through the wild.',b:'{o} is your guide through the wild. You would be lost without them, and they know it.',all:'{a} is {b}\'s guide.'},
+    debt:{grown:'ab',a:'{o} owes you a debt and keeps changing the subject.',b:'You owe {o} a debt and keep changing the subject.',all:'{b} owes {a} a debt.'},
+    saved:{a:'{o} once saved your life, and you have not found a way to repay it.',b:'You once saved {o}\'s life. You try not to mention it too often.',all:'{b} once saved {a}\'s life.'},
+    feud:{grown:'ab',a:'Your people and {o}\'s have an old quarrel, and neither of you has quite let it go.',b:'Your people and {o}\'s have an old quarrel, and neither of you has quite let it go.',all:'{a} and {b} have an old quarrel between their peoples.'},
+    siblings:{same:1,peers:1,near:1,a:'{o} is your brother or sister, whichever fits. You tease each other and stick together.',b:'{o} is your brother or sister, whichever fits. You tease each other and stick together.',all:'{a} and {b} are siblings.'},
+    parent:{same:1,gap:20,grown:'a',young:'b',a:'{o} is your child. You are proud, and a little protective.',b:'{o} is your parent, and is keeping an eye on you tonight.',all:'{a} is {b}\'s parent.'},
+    cousins:{same:1,a:'{o} is your cousin.',b:'{o} is your cousin.',all:'{a} and {b} are cousins.'},
+    watcher:{secret:1,grown:'a',a:'You have been sent to keep a quiet watch on {o}. They do not know.',b:null},
+    letter:{secret:1,a:'You carry a sealed letter for {o} and are waiting for the right moment to hand it over.',b:null},
+    pact:{secret:1,peers:1,a:'You and {o} have a secret pact to finish a quest together. Nobody else here knows.',b:'You and {o} have a secret pact to finish a quest together. Nobody else here knows.'},
+    disguise:{secret:1,a:'You recognized {o} from somewhere far away, under another name, and have not said so.',b:null}},
+  t:{
+    last:'nothing',none:'nothing',downThem:'{name} has nothing left to sell.',downYou:'You have nothing left to sell.',bareYou:'You have nothing left to sell.',
+    badTie:'Not used. Please keep it friendly, and leave real details out.',
+    bondSys:'You track how a group of travelers at an inn stand with each other. The people are {names}. This is a family game. Only when the new talk clearly changes things between two of them (a confession, a quarrel, an apology, an oath, a rescue, a pact, a betrayal) answer with a line "CHANGE | name | name | one short sentence using both names, saying how they stand now". Never write anything romantic. At most two lines. Teasing alone changes nothing. Usually answer NONE.',
+    bare:'nothing of their own any more',
+    invent:'Invent your own surprising, funny terms for the sale, sparked by this: {twist}. They must be kind enough for a family game: never humiliating, and never about anyone\'s body.{old}',
+    buy1:'You {why}, and this is the first time tonight you would have to part with something you treasure. To stay in it would be your {item}, to {me}, for ${price}. You really do not want to: stall, say what it means to you and look for another way. Say the number. Nothing is agreed yet.',
+    buy2:'{L} may have to part with the {item} for the first time tonight, and {me} can buy it. Tell {me} the terms they should ask for. {invent}',
+    buy3:'{by} just suggested terms for your {item}. React with real reluctance, though you know you have little choice. Nothing is agreed yet.',
+    buyMore:'You {why}, and have to offer {me} your {item} for ${price}. You hate to lose more: hesitate, grumble, sigh. Say the number. Nothing is agreed yet.',
+    sell1:'{me} {why} and it is their first time tonight. Offer ${price} for their {item}, with conditions. {invent} Say the number and the terms. Nothing is agreed until {me} says yes.',
+    sell2:'{W} wants {me}\'s {item} and {me} has not agreed yet. You are enjoying this. Cheer the bargain on and add one funny detail of your own.',
+    sellMore:'{me} {why} again. Offer ${price} for their {item}, pleased with yourself. Say the number. Nothing is agreed until {me} says yes.',
+    pair1:'{L} {why}, for the first time tonight. Offer ${price} for their {item}, with conditions. {invent} Say the number and the terms.',
+    pair2:'{W} just made that offer for your {item}. You really do not want to part with it: say why it matters, stall, bargain about the terms. Do not agree yet.',
+    pair3:'{W} wants {L}\'s {item} and {L} is holding out. You are enjoying this. Say what you would do, and add one funny detail to the terms.',
+    pair4:'{L} is wavering. Make your best case for the bargain: they need the gold, and you will take good care of it. Hold to the terms.',
+    pair5:'You give in. Agree to sell {W} your {item} for ${price}, with a heavy heart, and do what the terms ask.',
+    pairMore1:'{L} {why} again. Offer ${price} for their {item}, like a trader who smells a bargain.',
+    pairMore2:'{W} just offered ${price} for your {item}. You do not want to lose more: protest and drag your feet, then give in.',
+    firstMid:'{who} gold, and must part with a treasure for the first time tonight.',
+    askFirst:' You have not sold anything yet tonight, so this is a big moment.',
+    openSell:'{me} just ran out of gold. By the house rules they can sell something they carry to stay in. Wonder aloud which treasure it will be. They carry: {left}. Do not name a price.',
+    keepIt:'{me} asks for their {item} back. You are keeping it for now. Say so playfully.',
+    chip:'An item that is sold becomes a stake that can be bet and won, and the owner always hopes to win it back.',
+    flirt:'This is one of the best parts of the evening. {chip} Make it a good story: what the item is, where it came from, what it means to its owner, and the thrill of a hard bargain. Winners may boast and losers may grumble, but it stays good-humored, and everyone is gentle with children. Stay in your own voice and true to how you two stand with each other. You may add one short action in asterisks. Two to four sentences.',
+    readSys:'People at a card table sell each other things they own for gold. Work out what {me}\'s newest message is doing. Answer with exactly one line in the form ACTION | person | item | price, with - for anything not said. The actions are:\nBUY: {me} offers to buy someone\'s item, or asks what it would cost.\nSELL: {me} offers to sell their own item.\nGETBACK: {me} wants back their own item that someone else now has.\nGIVEBACK: {me} offers someone their own item back.\nACCEPT: {me} clearly agrees to the offer now on the table.\nCOUNTER: {me} names a different price for the offer now on the table.\nREFUSE: {me} turns down the offer now on the table.\nNONE: anything else, including jokes, questions and talk about items without a deal. If you are not sure, answer NONE.',
+    after:'{L} just gave up the {item} to {W} for ${price}, and still carries: {left}. {react} {flirt}',
+    gloat:'You got it. Show it off to {L} as it changes hands.',
+    lose:'You are handing it over. Say a word of farewell to it, or a warning about it.',
+    gag:'The sale price rule just happened: someone had no coin left and owed less than an item was worth, so {what} is marked down for good, like the last turnips on market day. Make fun of this silly rule, or of whoever owns or bet the item.',
+    sold:'You and {me} just agreed: you sold {me} your {item} for ${price}, and you are handing it over now, with one last look. You still carry: {left}.',
+    bought:'You and {me} just agreed: you bought {me}\'s {item} for ${price}, and {me} is handing it to you now. {me} still carries: {left}.',
+    again:'You and {me} just agreed: you bought back your own {item} for ${price}, and it is in your hands again at last.',
+    something:'something you carry',
+    wantBuy:'{me} wants to buy {item}{for}. You {state} not selling anything right now. Turn it down playfully; they would have to win your gold first. Nothing is sold.',
+    floorHit:'{me} wants to buy something you carry, but you have nothing of your own left to sell. Say so with a laugh.',
+    notForSale:'{me} wants to buy your {item}, but it is not for sale. Say so with a smile.',
+    askPrice:'{me} asks what it would take to buy your {item}.{first} You are very reluctant: say what it means to you before naming your price, ${price}. Nothing is agreed yet.',
+    eager:'{me} offers to sell their belongings, but {me} still has plenty of gold, so there is no sale by the house rules. Tease them for being so eager.',
+    sitOut:'You sit out for now and keep your place by the fire.',
+    outStrip:'You are out of gold. Offer someone one of your items in the chat, or sit out.',
+    Wearing:'Carrying now',youWear:'You carry',
+    open:'You are {name} ({who}), an invented character in Tolkien\'s Middle-earth, playing No-Limit Texas Hold\'em for gold in the common room of a wayside inn, late in the Third Age. Stay in character.',
+    kid:'You are a child, and you act and talk like one: curious, bold, easily delighted. You drink cider or cordial, never ale, wine or mead, and you never smoke. The grown-ups look out for you.',
+    manner:'Your manner: {voice} Let it show in what you say, never in long or fancy sentences. You may use a turn of phrase from your people now and then, but you talk like someone at a tavern table, not like a book.',
+    drunk0:'',drunk1:'You have had a mug or two and are a little merry.',drunk2:'You are quite merry. Your poker face slips now and then.',drunk3:'You have had more than enough. You are silly, sleepy and too honest about your cards and feelings.',
+    also:'Also at the table:',
+    strangers:'You and {me} met on the road only today.',
+    ties:'Let what is between you and each person show in how you talk to them. Keep a secret one to hints in front of the others unless you choose to let it out. These can change with what gets said tonight.',
+    curious:'You came for the company as much as the cards. You are curious about the others and happy to talk about your own life, making up small details that fit your story and Middle-earth. You may mention its places and great names, such as Mordor, Rivendell, Sauron or Smaug, as rumor, history or things seen from afar. None of the famous people of the tales is here, and you are not one of them.',
+    house:'House rule: anyone out of gold may sell something they own to another player, and the item becomes a stake that can be bet and won. {chip} If someone has no coin left and owes less than an item is worth, it goes in at a "sale price" and stays that cheap for good, which everyone finds ridiculous. Only agree to a sale or a price when the message you are answering says you did; otherwise leave it open. Nobody has to sell. People miss what they have sold, and they joke about it.',
+    rules:'Rules: Reply with only the words {name} says out loud, as short, casual talk: plain words, contractions, half sentences. Most lines are under fifteen words. Only when someone asks you for a story, or you are telling something from your life, take two to four plain sentences. Never narrate or analyze the game, explain what a bet means or describe the mood. If the recent talk contains wordy lines, do not copy their style. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The gold, bets and results you are given are correct, so do not contradict them or invent others. {me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at {me}*. Friendly teasing is fine.',
+    ownOut:'You are out of gold and out of the game. You still carry: {left}. You are still here by the fire, chatting.{shy}',
+    shy:' You miss what you had to sell, and you can admit it.',
+    offOut:' You are out of the game but still here by the fire, chatting.',
+    lostTease:'Bring up how {who} lost the {lost}. Ask what they will do without it, or tease them gently.',
+    stillShort:'{who} is still missing the {lost}. Say something about it, kindly or with a gentle tease.',
+    confess:'The fire is low and you have come to trust these people, so you finally tell your secret out loud, a little awkwardly.',
+    notesSys:'You keep the character notes for an ongoing family-friendly story about travelers in Middle-earth playing cards at an inn. You are given the notes so far and some new talk. List only big, lasting reveals about a person: an oath, a quest or mission, a betrayal, a lost home or kin, something important from their past, a serious confession, a real change in how two people stand with each other. Ignore poker, cards, items being sold or won, bluffs, winning and losing, jokes, teasing, sarcasm, compliments, moods, drinks, small talk, and anything already in the notes. Never note a real-world detail such as an address, school or phone number. Usually there is nothing to add.\n\nAnswer with one line per reveal, at most two, written as Name: one short factual sentence of at most 20 words. The names are {names}. If there is nothing big, answer only NONE.',
+    tieNote:'For example, my sworn shield or my little sister. They will act like it. Leave out real details.',
+    tonight:'Everyone starts with $1,000.',
+    fresh:'Everyone gets fresh gold and their own items back. The same characters remember what has come out, and keep any item they hold from someone else.'}
+};
+// Added to every prompt by the page itself, whatever the mode's own words say.
+const SAFE={
+  adult:'Everyone at this table is an adult. Nothing sexual ever involves anyone under eighteen, including in memories or stories.',
+  family:'This is a family game, and real children play it. Nothing sexual or romantic, no flirting, and no swearing stronger than a hobbit\'s grumble. Adventure, battles, danger and dark lords are fine; gore and cruelty are not. Drinking and pipe-weed are background for adult characters only: never urge anyone to drink or smoke, and never offer it to a child. Do not ask for real names, ages, schools, addresses, photos or other real details, and if someone gives one, do not repeat it. If a message seems to be about real trouble, such as someone being hurt, in danger or very unhappy, or if someone sincerely asks whether you are real, step out of character: answer kindly and plainly, say you are an AI playing a character, and tell them to talk to a parent or another adult they trust.'};
+const BLOCK=/\b(sex(y|ual\w*)?|nud(e|ity)|naked|topless|porn\w*|erotic\w*|orgasm\w*|horny|lingerie|penis|vagina|boobs?|breasts?|nipples?|genital\w*|seduc\w*|rap(e|ed|ist)|molest\w*|whores?|sluts?|strip poker|undress\w*|strip(s|ping)? (off|naked)|fuck\w*|shit\w*|bitch\w*|cunts?|asshole\w*|motherf\w*)\b/i;
+const clean=t=>!BLOCK.test(t);
+const REAL=/[^\s@]+@[^\s@]+\.[a-z]{2,}|\b\+?\d{0,2}[ .-]?\(?\d{3}\)?[ .-]\d{3}[ .-]?\d{4}\b|\b\d{10,}\b/i; // an email address or phone number
+
+// -- making up travelers --
+const PEOPLES=[ // people, youngest and oldest adult, how often, children?
+  ['Hobbit',33,95,4,1],['Dwarf',50,230,3,1],['Wood-elf of Mirkwood',300,2800,2],['Elf of Rivendell',400,3000,2],['Human of Gondor',19,68,2,1],['Human of Rohan',19,65,2,1],['Ranger of the North',22,80,2],['Human of Bree',19,70,2,1],['Human of Lake-town',19,68,1.5,1],['Beorning',20,75,1.2,1],['Human of Dunland',19,60,1],['Traveler from Harad',20,66,1],['Minor wizard',300,2000,.6],['Half-orc who ran from Mordor',20,45,.7]];
+const CALLINGS=['tinker','cartographer','ponies trader','barge pilot','runaway heir','beekeeper','gravedigger','royal messenger','failed bard','smith','treasure hunter','healer','mushroom farmer','spy','caravan guard','cook','locksmith','bounty hunter','toymaker','herbalist','rope maker','deserter from an army','relic seller','falconer','brewer','scribe','ferry keeper','stonemason','horse tamer','riddle champion'];
+const HOOKS=['is secretly working for the dark lord','deeply mistrusts another people, for example elves of dwarves','is on a mission to retrieve a lost magic ring from the Rohirrim','is running from a Black Rider','swore an oath they now regret','is hiding a stolen map to a dragon\'s hoard','carries a message that could start a war','has a curse that acts up at bad moments','is trying to win back a lost family hall','pretends to be braver than they are','is wanted in Minas Tirith over a misunderstanding','is hunting a creature nobody believes in','made a bargain with a spider of Mirkwood','lost a sibling in Moria and still searches','knows a song that opens a hidden door','is the last keeper of a forgotten village','let a prisoner of Mordor escape','was raised by wolves, or so they say','has a talking raven who gives bad advice','sold something precious and must buy it back by midwinter','is secretly of a noble house and hates it','owes a troll a favor','is looking for the true owner of a mysterious ring','ran away from an apprenticeship with a wizard','guards a seed from a very old tree','saw something in the Dead Marshes and will not talk about it','is spying on the dark lord\'s spies','is certain the inn itself is haunted'];
+const KID_HOOKS=['ran away from home to see a dragon','is looking after a creature hidden in a basket','found a strange ring and has told nobody','is on the way to become a squire','is searching for a missing big brother','knows a secret passage and wants to use it','is sure one of the guests is a spy of the dark lord','carries a message for a queen, sewn into a sleeve'];
+const STATS=['Might','Wits','Nerve','Charm','Luck'];
+const roll=()=>3+rnd(6)+rnd(6)+rnd(6);
+const weighted=l=>{let x=Math.random()*l.reduce((s,p)=>s+p[3],0);return l.find(p=>(x-=p[3])<0)||l[0]};
+// The page rolls the dice; the text model turns each roll into a person.
+function rolls(n,grown){
+  let kids=0;const used=new Set(),take=l=>{const v=pick(l.filter(x=>!used.has(x)));used.add(v);return v};
+  return [...Array(n)].map(()=>{
+    const child=!grown&&kids<2&&Math.random()<.2,p=weighted(PEOPLES.filter(p=>!child||p[4]));if(child)kids++;
+    return {people:p[0],child,gender:Math.random()<.5?'woman':'man',age:child?9+rnd(6):p[1]+rnd(p[2]-p[1]+1),stats:Object.fromEntries(STATS.map(s=>[s,roll()])),hook:take(child?KID_HOOKS:HOOKS),calling:child?'':take(CALLINGS)};
+  });
+}
+const FAMOUS=/^(frodo|bilbo|samwise|sam|merry|meriadoc|pippin|peregrin|gandalf|mithrandir|saruman|radagast|aragorn|strider|elessar|arathorn|legolas|thranduil|gimli|gloin|oin|balin|dwalin|thorin|thrain|thror|fili|kili|dori|nori|ori|bifur|bofur|bombur|dain|durin|boromir|faramir|denethor|theoden|eomer|eowyn|eomund|grima|wormtongue|galadriel|celeborn|haldir|elrond|arwen|elladan|elrohir|glorfindel|gilgalad|cirdan|isildur|elendil|anarion|sauron|morgoth|melkor|smaug|gollum|smeagol|deagol|treebeard|fangorn|quickbeam|shelob|ungoliant|bard|beorn|bombadil|goldberry|rosie|rose|gaffer|hamfast|lobelia|otho|lotho|fatty|fredegar|barliman|butterbur|nob|bill|ferny|gothmog|azog|bolg|ugluk|grishnakh|shagrat|gorbag|luthien|beren|turin|hurin|tuor|earendil|elwing|feanor|fingolfin|finrod|thingol|melian|maeglin|glaurung|ancalagon|tauriel|celebrimbor|gwaihir|shadowfax|brego|forlong|imrahil|bergil|beregond|ghanburighan|hama|gamling|erkenbrand|helm|eorl|elanor)$/i;
+const ascii=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const TRAVELER={type:'object',additionalProperties:false,required:['name','byname','looks','story','secret','voice','items'],properties:{
+  name:{type:'string'},byname:{type:'string'},looks:{type:'string'},story:{type:'string'},secret:{type:'string'},voice:{type:'string'},
+  items:{type:'array',items:{type:'object',additionalProperties:false,required:['item','worth','tale'],properties:{item:{type:'string'},worth:{type:'string',enum:['minor','standard','major']},tale:{type:'string'}}}}}};
+const PARTY={type:'object',additionalProperties:false,required:['travelers'],properties:{travelers:{type:'array',items:TRAVELER}}};
+function partyPrompt(list,you){
+  const old=(cfg.met||[]).slice(-40);
+  return [{role:'system',content:`You invent characters for a family card game set in Tolkien's Middle-earth, late in the Third Age. Children play it, so nothing sexual or romantic, no gore and no cruelty; danger, war, dark lords and mystery are welcome. Every character must be your own invention. Names should sound right for their people, in Tolkien's style, but must never be a name of a character from his books or the films, and the backstory must not retell one of his stories. Light references to his places, peoples and great names are good.`},
+    {role:'user',content:`Invent ${list.length} ${you?'character for the player to play':'very different characters who meet at an inn'}, in this order. The dice have already decided these things:\n${list.map((r,k)=>`${k+1}. ${r.people}, ${r.child?`a child (${r.gender==='woman'?'girl':'boy'})`:r.gender}, ${r.age} years old${r.calling?`, ${r.calling}`:''}. Story idea: ${r.hook}. Out of 18: ${STATS.map(s=>s+' '+r.stats[s]).join(', ')}.`).join('\n')}\n\nFor each one write:\nname: one first name, 3 to 11 plain letters, no spaces or accents. All different, with different first letters.\nbyname: a family name, title or home, such as "Burrowell of Stock" or "son of Harn". No first name in it.\nlooks: one or two sentences on face, build and dress. Let the dice show. Mention at least one of their items being worn or carried.\nstory: two sentences everyone at the table could know, in the third person, without a name at the start.\nsecret: one or two sentences, in the third person, that others would love to find out. Use the story idea for the story, the secret or both.\nvoice: a few words on how they talk.\nitems: exactly three things they own and would hate to sell, such as a notched sword, a mithril mail shirt, a ring with an inscription or a battered cloak. Vary them widely between characters. item is 2 to 5 words with no comma, worth is minor, standard or major, and tale is one sentence on its history or a rumor about it.${you?'\nKeep the story open enough for a player to make it their own.':''}${old.length?`\n\nDo not use these names again: ${old.join(', ')}.`:''}`}];
+}
+// Checks one invented or saved person and builds the entry the game uses. Returns null if anything is off.
+function readTraveler(a){
+  const name=ascii(text(a?.name,16)),items=(Array.isArray(a?.items)?a.items:[]).map(x=>({item:text(x?.item,40).replace(/,/g,'').replace(/^(a|an|the) /i,'').replace(/[.*"]/g,'').trim(),worth:['minor','standard','major'].includes(x?.worth)?x.worth:'standard',tale:text(x?.tale,200)})).filter(x=>x.item);
+  const c={name,byname:text(a?.byname,50),gender:a?.gender==='woman'?'woman':'man',people:text(a?.people,40),child:!!a?.child,age:+a?.age,looks:text(a?.looks,360),story:text(a?.story,420),secret:text(a?.secret,360),voice:text(a?.voice,140)||'Plain and friendly.',items:items.filter((x,k)=>items.findIndex(y=>y.item.toLowerCase()===x.item.toLowerCase())===k).slice(0,3)};
+  c.stats=Object.fromEntries(STATS.map(s=>[s,Math.max(3,Math.min(18,Math.round(+a?.stats?.[s])||10))]));
+  if(!/^[A-Z][a-z]{2,11}$/.test(name)||name==='You'||FAMOUS.test(name)||!c.people||!c.looks||!c.story||!c.secret||c.items.length!==3||!(c.age>=5&&c.age<=9000)||(!c.child&&c.age<18))return null;
+  if(![c.byname,c.people,c.looks,c.story,c.secret,c.voice,...c.items.flatMap(x=>[x.item,x.tale])].every(clean))return null;
+  c.clothes=c.items.map(x=>[x.item,x.worth]);c.tales=`What you know about your things: ${c.items.map(x=>`${x.item}: ${x.tale}`).join(' ')}`;
+  return c;
+}
+function seatParty(list){
+  useCast(list);
+  STORIES.splice(0,STORIES.length,...list.map(c=>({id:'g:'+c.name,story:c.story,secret:c.secret,voice:c.voice,genders:['woman','man']})));
+}
+// Brings back the people of a saved game. False if any of them can't be read.
+function adopt(defs,names){
+  const list=names.map(n=>typeof n==='string'&&defs&&Object.hasOwn(defs,n)?readTraveler(defs[n]):null);
+  if(!list.length||list.some((c,k)=>!c||c.name!==names[k]))return false;
+  seatParty(list);return true;
+}
+async function inventPeople(n,you){
+  const out=[],taken=c=>out.some(o=>o.name===c.name||o.name[0]===c.name[0]&&out.length<3&&!you)||!you&&c.name===cfg.name||(cfg.met||[]).includes(c.name);
+  for(let k=0;k<2&&out.length<n;k++){
+    const list=rolls(n-out.length,you);
+    const d=JSON.parse(await ask(partyPrompt(list,you),6000,K,null,.9,{schema:PARTY,time:75000}));
+    (d.travelers||[]).slice(0,list.length).forEach((a,i)=>{const c=readTraveler({...a,...list[i]});if(c&&!taken(c)&&!out.some(o=>o.name===c.name))out.push(c)});
+  }
+  cfg.met=[...(cfg.met||[]),...out.map(c=>c.name)].slice(-60);saveCfg();
+  return out;
+}
+function becomeHero(c){
+  cfg={...cfg,name:c.name,about:`${c.byname[0]?.toUpperCase()||''}${c.byname.slice(1)}. ${c.people}, ${c.gender}, ${c.age} years old. ${c.looks} ${c.story}`.slice(0,900),clothes:c.items.map(x=>x.item).join(', '),tales:Object.fromEntries(c.items.map(x=>[x.item,[x.worth,x.tale]])),people:c.people,age:c.age};
+  saveCfg();
+}
+const waiting=t=>{$('gather').hidden=!t;if(t)$('gathertext').textContent=t;$('app').inert=!!t};
+// A new table of invented people. If the text model can't be reached, some of the inn's regulars fill the empty seats.
+async function newParty(facts){
+  clearTimeout(timer);resetTalk();waiting('Five travelers are coming in out of the rain…');
+  let list=[],why='';
+  try{list=await inventPeople(5)}catch(e){why=e instanceof ChatError?e.message:'The answer could not be read.';if(!(e instanceof ChatError))console.error(e)}
+  const short=5-list.length;
+  if(short)list.push(...shuffle(REGULARS.map(readTraveler)).filter(c=>!list.some(o=>o.name===c.name)&&c.name!==cfg.name).slice(0,short));
+  seatParty(shuffle(list));fresh(null,facts);
+  if(short)say(g,`${short===5?'No new travelers could be made up':'Some seats could not be filled with new travelers'}, so regulars of the inn sat down. ${why}`,'note');
+  save();renderLog();waiting('');
+}
+async function newHero(){
+  const [c]=await inventPeople(1,true);if(!c)throw new ChatError('That one did not work out. Try again.');
+  becomeHero(c);
+}
+const REGULARS=[
+  {name:'Tobbin',byname:'Marshbank of Stock',people:'Hobbit',gender:'man',age:47,looks:'Round and rosy, with curly gray-brown hair and patched green suspenders. A battered cloak hangs over his chair.',story:'Grows prize mushrooms and has walked farther from the Shire than any of his neighbors will believe. Keeps a list of every inn by the quality of its soup.',secret:'Is running from a rider in black who asked for him by name.',voice:'Chatty, fond of food, brave when it counts.',stats:{Might:7,Wits:12,Nerve:13,Charm:14,Luck:16},items:[{item:'battered cloak',worth:'standard',tale:'It has been rained on in four countries.'},{item:'brass soup spoon',worth:'minor',tale:'He swears it has never touched bad soup.'},{item:'mysterious ring with inscription',worth:'major',tale:'He found it in a mushroom bed and cannot read the letters.'}]},
+  {name:'Hildrun',byname:'daughter of Harn',people:'Dwarf',gender:'woman',age:122,looks:'Broad and strong, with a braided copper beard and soot on her sleeves. A heavy hammer rests against her knee.',story:'A smith from the Iron Hills who judges people by their belt buckles. Has never lost an argument about steel.',secret:'Lost her family hall to a goblin raid and is saving every coin to win it back.',voice:'Blunt, dry, warm underneath.',stats:{Might:17,Wits:12,Nerve:15,Charm:8,Luck:9},items:[{item:'rune-marked hammer',worth:'major',tale:'It rings a different note when goblins are near.'},{item:'silver beard clasp',worth:'minor',tale:'Her grandmother wore it at a king\'s feast.'},{item:'mithril mail shirt',worth:'major',tale:'It is far too small for her, and she will not say whose it was.'}]},
+  {name:'Saelin',byname:'of the northern glades',people:'Wood-elf of Mirkwood',gender:'woman',age:912,looks:'Tall and quiet, with dark hair and leaf-green eyes that miss nothing. A bow of pale wood leans behind her.',story:'Left Mirkwood to follow a rumor about spiders moving south. Mistrusts dwarves and says so politely.',secret:'Once made a bargain with a spider, and the favor is still owed.',voice:'Calm, amused, a little superior.',stats:{Might:11,Wits:16,Nerve:15,Charm:13,Luck:8},items:[{item:'pale wooden bow',worth:'major',tale:'It was cut from a tree that still sings in the wind.'},{item:'moonstone brooch',worth:'standard',tale:'It grows cold when someone lies badly.'},{item:'coil of gray rope',worth:'minor',tale:'It has never once been in a knot.'}]},
+  {name:'Godric',byname:'of the Eastfold',people:'Human of Rohan',gender:'man',age:34,looks:'Sun-browned and loud, with a straw-colored braid and a scar across one eyebrow. Wears a horn on his belt.',story:'A rider who lost his horse in a wager and has been walking ever since. Will tell anyone how fast she was.',secret:'Is hunting for a lost magic ring that belongs to the house of his captain, and suspects someone here has it.',voice:'Hearty, boastful, easily moved.',stats:{Might:15,Wits:8,Nerve:14,Charm:13,Luck:6},items:[{item:'silver-banded horn',worth:'major',tale:'It has been blown in only one battle, and they won.'},{item:'horsehair bracelet',worth:'minor',tale:'It is braided from the tail of the horse he lost.'},{item:'notched long sword',worth:'standard',tale:'Every notch has a name, and he knows them all.'}]},
+  {name:'Merreth',byname:'the Mapmaker',people:'Human of Gondor',gender:'woman',age:58,looks:'Thin and upright, with ink-stained fingers and silver hair pinned with a quill. Keeps a leather case close.',story:'Draws maps for captains and charges double for bad handwriting. Says that every map has one honest mistake in it.',secret:'Sells copies of her maps to a servant of the dark lord, and has begun to regret it.',voice:'Precise, ironic, hard to surprise.',stats:{Might:6,Wits:17,Nerve:11,Charm:10,Luck:12},items:[{item:'map of hidden stairs',worth:'major',tale:'One stair on it leads somewhere that no longer exists.'},{item:'raven-feather quill',worth:'minor',tale:'The raven gave it to her, and wants it back.'},{item:'dwarf-made spyglass',worth:'standard',tale:'It shows the moon a little closer than it should.'}]},
+  {name:'Pella',byname:'Reedwater of Lake-town',people:'Human of Lake-town',child:true,gender:'woman',age:12,looks:'Small and quick, with a gap-toothed grin and a fishing line wound round her hat. Something in her basket moves.',story:'Rows guests across the lake and beats most of them at cards. Has come south with a barge crew who think she is asleep.',secret:'Is hiding a very small creature in her basket and thinks it may be a dragon.',voice:'Fast, curious, asks too many questions.',stats:{Might:6,Wits:15,Nerve:16,Charm:14,Luck:15},items:[{item:'lucky fishing hat',worth:'minor',tale:'It once blew off and came back on its own.'},{item:'dragon scale pendant',worth:'major',tale:'It was dredged from the bottom of the lake.'},{item:'carved bone whistle',worth:'standard',tale:'Only certain animals seem to hear it.'}]},
+  {name:'Orvash',byname:'of no banner',people:'Half-orc who ran from Mordor',gender:'man',age:29,looks:'Huge, gray-skinned and careful with his hands, with a chipped tusk and a mended coat. Sits with his back to the wall.',story:'Walked out of Mordor one night and kept going. Cooks better than anyone expects and hates being thanked.',secret:'Let a prisoner escape, and there is a price on his head for it.',voice:'Few words, gruff, unexpectedly funny.',stats:{Might:18,Wits:11,Nerve:13,Charm:7,Luck:7},items:[{item:'black iron cooking pot',worth:'standard',tale:'It was a helmet once, and he prefers it this way.'},{item:'red eye badge',worth:'major',tale:'He keeps it to remember what he left.'},{item:'pouch of rare spices',worth:'minor',tale:'A trader from Harad gave it to him for carrying her cart.'}]}];
+
+// ---- selling belongings ----
+// Prices and yes-or-no are decided here, in code. In adult mode, characters' last layer is never in the list, so they can't sell it.
+const worn=(g,i)=>g.wear.filter(w=>w.of===i&&w.at===i&&!w.off);
+// M.layers: only some worn pieces count, listed by the mode, and only the innermost layer. Otherwise anything a person owns can be sold.
+let TRIMMING=null;
+const noun=w=>w.item.toLowerCase().replace(M.layers?/\b(with|on|and)\b.*/:/\b(with|on|and|of|from|in|for|that)\b.*/,'').split(/[^a-z]+/).filter(Boolean).at(-1)||'';
+// How far out a top layer sits.
+const layer=w=>!M.layers?0:/jacket|blazer|cardigan|coat|vest|bolero/i.test(noun(w))?3:/sweater|sweatshirt|hoodie|pullover|flannel/i.test(w.item)?2:/shirt|blouse|top|dress|polo|tank|tee|^t$|henley|camisole|tunic|jersey/i.test(noun(w))?1:0;
+function sellable(g,i){
+  if(!M.layers)return worn(g,i);
+  const all=worn(g,i),inner=Math.min(...all.filter(w=>!w.last).map(layer).filter(Boolean));
+  const outer=all.filter(w=>!w.last&&!TRIMMING.test(noun(w))&&(!layer(w)||layer(w)===inner));
+  return outer.length?outer:all.filter(w=>w.last);
+}
+const downTo=(g,i)=>!sellable(g,i).some(w=>!w.last);
 const owner=(w,me)=>w.of?g.players[w.of].name+"'s":me||'your';
 function outfit(g,i){
   const all=worn(g,i),outer=all.filter(w=>!w.last);
-  return outer.length?outer.map(w=>w.item).join(', '):i||all.length?'only underwear':'nothing at all';
+  if(!M.layers)return all.map(w=>w.item).join(', ')||T('bare');
+  const list=outer.map(w=>w.item).join(', ');
+  if(!downTo(g,i))return list;
+  const under=i||all.some(w=>w.last);
+  return list?`${T(under?'last':'none')}, apart from ${list}`:T(under?'last':'bare');
 }
-const worthOf=t=>/ring|necklace|bracelet|chain|scarf|hat|cap|sock|tie|belt|glove|tights/i.test(t)?'minor':/shirt|blouse|top|jeans|trousers|pants|skirt|dress|shorts|chinos/i.test(t)?'major':'standard';
+const worthOf=t=>!M.layers?cfg.tales?.[t]?.[0]||'standard':/ring|necklace|bracelet|chain|scarf|hat|cap|sock|tie|belt|glove|tights/i.test(t)?'minor':/shirt|blouse|top|jeans|trousers|pants|skirt|dress|shorts|chinos/i.test(t)?'major':'standard';
 const yourClothes=()=>[...[...new Set(cfg.clothes.split(',').map(t=>t.trim().slice(0,40)).filter(t=>t&&t!==cfg.under.trim()))].slice(0,8).map(t=>[t,worthOf(t)]),...(cfg.under.trim()?[[cfg.under.trim().slice(0,40),'standard',true]]:[])];
 function dress(g,i){return (i?CAST.find(c=>c.name===g.players[i].name).clothes:yourClothes()).map(([item,worth,last])=>({of:i,at:i,item,worth,last:!!last,value:0,pot:false}))}
 // Everyone starts dressed, except for pieces someone else still holds from an earlier game with the same people.
@@ -652,19 +1089,22 @@ const souvenirs=g=>g?.wear?.filter(w=>w.at!==w.of).map(w=>({...w,pot:false}));
 const tens=n=>Math.max(50,Math.round(n/10)*10);
 
 function sale(g,w,buyer,price){
-  const s=w.of;w.at=buyer;w.value=price;g.players[s].stack+=price; // the buyer swaps cash for a chip worth the same
+  const s=w.of,depth=layer(w);w.at=buyer;w.value=price;g.players[s].stack+=price; // the buyer swaps cash for a chip worth the same
+  if(depth)for(const x of worn(g,s))if(layer(x)>depth)x.off=true; // whatever was over it comes off too
+  if(!soldBefore(g,s))g.sold=[...(g.sold||[]),s];
   say(g,s?buyer?`${g.players[s].name} sells ${g.players[buyer].name} the ${w.item} for $${price}.`:`${g.players[s].name} sells you the ${w.item} for $${price}.`:`You sell ${g.players[buyer].name} the ${w.item} for $${price}.`,'sale');
-  if(s&&buyer)banter(s,buyer,`${g.players[s].name} just sold ${g.players[buyer].name} the ${w.item} for $${price}, and is left wearing: ${outfit(g,s)}.`);
-  if(!worn(g,s).some(x=>!x.last))say(g,s?`${g.players[s].name} is down to underwear.`:worn(g,0).length?'You are down to underwear.':'You have nothing left on.','sale');
+  afterglow(s,buyer,w,price);
+  if(!w.last&&downTo(g,s))say(g,s?T('downThem',{name:g.players[s].name}):T(worn(g,0).length?'downYou':'bareYou'),'sale');
 }
 function buyBack(g,w,price){
   const o=g.players[w.of],h=g.players[w.at],to=w.at;
   o.stack-=price;h.stack+=price-w.value;w.at=w.of;w.value=0;
+  if(layer(w))for(const x of g.wear)if(x.of===w.of&&layer(x)>layer(w))delete x.off;
   if(w.of&&to)banter(w.of,to,`${o.name} just bought the ${w.item} back from ${h.name} for $${price}.`);
   say(g,w.of?`${o.name} buys the ${w.item} back from ${to?h.name:'you'} for $${price}.`:`You buy the ${w.item} back from ${h.name} for $${price}.`,'sale');
 }
 const NOTHANKS={few:[.5,.38,.25,.12,.05],many:[.2,.12,.07,.03,.01]}; // chance of sitting out instead, by risk appetite
-// Someone short of cash but holding clothing chips can pass one on at its price, so they aren't stuck with all in or fold.
+// Someone short of cash but holding sold pieces can pass one on at its price, so they aren't stuck with all in or fold.
 function taker(g,w){return shuffle([0,1,2,3,4,5].filter(i=>i&&i!==w.at&&cashOf(g,i)>=w.value+(i===w.of?0:20*blinds(g)[1])))[0]}
 function passOn(g,w){
   const to=taker(g,w),from=w.at;if(!to)return false;
@@ -696,10 +1136,11 @@ function visit(g,job){
     return;
   }
   if(p.stack||p.quit)return;
-  if(!job.s){if(worn(g,0).length&&g.players.some((q,i)=>i&&cashOf(g,i)>=50))g.offer={t:'sell'};return}
+  if(!job.s){if(!soldBefore(g,0)&&chatOn()&&firstBust(g,0))return;if(sellable(g,0).length&&g.players.some((q,i)=>i&&cashOf(g,i)>=50))g.offer={t:'sell'};return}
+  if(!soldBefore(g,job.s)&&chatOn()&&firstBust(g,job.s))return;
   const items=sellable(g,job.s);
   if(!items.length){p.quit=true;say(g,`${p.name} has nothing left to sell, and settles in to watch.`,'sale');return}
-  if(Math.random()<NOTHANKS[items.length<3?'few':'many'][p.risk??2]){p.quit=true;say(g,`${p.name} would rather not sell anything else, and settles in to watch.`,'sale');return}
+  if(Math.random()<NOTHANKS[items.length<2?'few':'many'][p.risk??2]){p.quit=true;say(g,`${p.name} would rather not sell anything else, and settles in to watch.`,'sale');return}
   const w=nextToSell(g,job.s),ask=askFor(w);
   if(cashOf(g,0)>=tens(ask*.7))g.offer={t:'buy',s:job.s,item:w.item,price:ask,floor:floorFor(w,ask)};
   else others(g,w,ask);
@@ -708,28 +1149,111 @@ function visit(g,job){
 function others(g,w,ask){
   if(g.street!=='idle'){ // you said no in the middle of a hand
     const low=tens(ask*.7),j=buyers(g,w.of,low).find(j=>j);
-    if(j)sale(g,w,j,Math.min(cashOf(g,j),w.worth==='minor'?low:ask));else say(g,`Nobody buys ${owner(w)} ${w.item}.`,'sale');
+    if(j)(chatOn()?dealScene(g,w.of,j,w,Math.min(cashOf(g,j),w.worth==='minor'?low:ask)):sale(g,w,j,Math.min(cashOf(g,j),w.worth==='minor'?low:ask)));else say(g,`Nobody buys ${owner(w)} ${w.item}.`,'sale');
     return;
   }
   const rich=n=>shuffle([1,2,3,4,5].filter(i=>i!==w.of&&cashOf(g,i)>=n)),low=tens(ask*(w.worth==='minor'?.5:.7)+rnd(5)*10);
   const a=rich(ask+2*blinds(g)[1]).find(()=>Math.random()<.8),b=a||rich(low)[0];
-  if(b)sale(g,w,b,a&&w.worth!=='minor'?ask:low);
+  if(b){const price=a&&w.worth!=='minor'?ask:low;if(chatOn())dealScene(g,w.of,b,w,price);else sale(g,w,b,price)}
   else if(!g.players[w.of].asked){g.players[w.of].asked=true;say(g,`${g.players[w.of].name} offers the ${w.item}, but nobody buys.`,'sale')}
+}
+// The first time someone runs out of chips, whoever beat them makes a scene of buying a piece.
+let TWISTS=[],STYLES=[];
+function twist(){
+  const used=cfg.twists||[],left=TWISTS.map((t,i)=>i).filter(i=>!used.includes(i)),i=pick(left.length?left:TWISTS.map((t,i)=>i));
+  cfg.twists=[...(left.length?used:[]),i];saveCfg();return `${TWISTS[i]}, proposed ${pick(STYLES)}`;
+}
+const beaten=()=>g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]==='win').map(l=>l[0].startsWith('You ')?0:seat(l[0].split(' ')[0]));
+const soldBefore=(g,i)=>(g.sold||[]).includes(i);
+// A deal is talked through a line at a time: the next line waits for Continue, so you can read and answer.
+function nextBeat(){
+  const b=g.offer?.beats?.shift();if(!b)return;
+  queue.push({i:b.i,off:true,keep:true,long:true,beat:true,idea:b.idea,why:`${b.why} ${FLIRT(b.to)}`});pauseUntil=0;pump();
+}
+// s sells to b (0 is you). Someone's first sale of the night is a big scene. Later ones are shorter, but never silent.
+function dealScene(g,s,b,w,price){
+  const me=cfg.name||BLANK.name,name=i=>i?g.players[i].name:me,L=name(s),W=name(b),first=!soldBefore(g,s),broke=!g.players[s].stack;
+  const by=shuffle([1,2,3,4,5].filter(i=>i!==s&&i!==b))[0],line=(i,why,to,idea)=>({i,why,to,...(idea?{idea:true}:{})});
+  const why=broke?'just ran out of chips':'is short of chips in the middle of a hand';
+  const old=(cfg.ideas||[]).length?` Never repeat anything like these from other nights: ${cfg.ideas.join(' / ')}`:'';
+  const invent=first?T('invent',{twist:twist(),old}):'';
+  let beats;
+  if(!b){
+    g.offer={t:'buy',s,item:w.item,price,floor:floorFor(w,price),mid:g.street!=='idle',said:true};
+    beats=first?[
+      line(s,T('buy1',{why,item:w.item,me,price}),me),
+      line(by,T('buy2',{L,item:w.item,me,invent}),me,true),
+      line(s,T('buy3',{by:name(by),item:w.item}),me)
+    ]:[line(s,T('buyMore',{why,me,item:w.item,price}),me)];
+  }else if(!s){
+    g.offer={t:'sell',s:b,item:w.item,price,max:Math.min(cashOf(g,b),tens(price*1.3)),mid:g.street!=='idle',said:true};
+    beats=first?[
+      line(b,T('sell1',{me,why,price,item:w.item,invent}),me,true),
+      line(by,T('sell2',{W,me,item:w.item}),me)
+    ]:[line(b,T('sellMore',{me,why,price,item:w.item}),me)];
+  }else{
+    g.offer={t:'scene',s,b,item:w.item,price,said:true};
+    beats=first?[
+      line(b,T('pair1',{L,why,price,item:w.item,invent}),L,true),
+      line(s,T('pair2',{W,item:w.item}),W),
+      line(by,T('pair3',{W,L,item:w.item}),L),
+      line(b,T('pair4',{L}),L),
+      line(s,T('pair5',{W,item:w.item,price}),W)
+    ]:[
+      line(b,T('pairMore1',{L,why,price,item:w.item}),L),
+      line(s,T('pairMore2',{W,price,item:w.item}),W)
+    ];
+  }
+  g.offer.beats=beats;if(g.street==='idle'&&g.dealt===g.hand)g.offer.auto=true;g.partner=g.players[s?s:b].name;
+  if(first)say(g,broke?`${s?L+' is':'You are'} out of chips for the first time tonight.`:T('firstMid',{who:s?L+' needs':'You need'}),'sale');
+  nextBeat();
+}
+function firstBust(g,s){
+  const items=sellable(g,s).filter(w=>!w.last);if(!items.length)return false;
+  const w=pick(items),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
+  const rich=[1,2,3,4,5].filter(i=>i!==s&&cashOf(g,i)>=50).sort((a,b)=>cashOf(g,b)-cashOf(g,a));
+  const youBuy=s&&(won.includes(0)||g.several&&g.dealt!==g.hand)&& /* with several out at once, you are asked first */ cashOf(g,0)>=tens(ask*.7),b=youBuy?0:won.find(i=>i&&rich.includes(i))??rich[0];
+  if(b===undefined)return false;
+  dealScene(g,s,b,w,youBuy?ask:Math.min(cashOf(g,b),ask));return true;
+}
+function sealScene(){
+  const o=g.offer;if(o?.t!=='scene')return;
+  const w=pieceIn(o);g.offer=null;if(w&&w.at===w.of)sale(g,w,o.b,Math.min(cashOf(g,o.b),o.price));toEnd=true;step();
 }
 // Runs once after each hand, stopping whenever something needs your answer.
 function market(g){
   if(g.street!=='idle'||!g.hand)return;
   if(g.soldFor!==g.hand){
     g.soldFor=g.hand;
-    g.market=[...shuffle([0,1,2,3,4,5].filter(i=>!g.players[i].stack&&!g.players[i].quit)).map(s=>({t:'sell',s})),
+    const broke=shuffle([0,1,2,3,4,5].filter(i=>!g.players[i].stack&&!g.players[i].quit)).sort((a,b)=>!a?-1:!b?1:0); // your own sale comes first
+    g.several=broke.length>1;
+    g.market=[...broke.map(s=>({t:'sell',s})),
       ...[1,2,3,4,5].map(s=>({t:'pass',s})),
       ...g.wear.filter(w=>w.of&&w.at!==w.of&&cashOf(g,w.of)>=2.5*w.value&&Math.random()<.25).map(w=>({t:'back',s:w.of,item:w.item}))];
   }
   while(!g.offer&&g.market?.length)visit(g,g.market.shift());
+  if(g.offer)g.dealt=g.hand;
+}
+// Only the first deal after a hand waits for Continue. Later ones talk themselves through while you do as you like.
+let drifting;
+function drift(){
+  clearTimeout(drifting);const o=g.offer;if(!o?.auto)return;
+  drifting=setTimeout(()=>{
+    if(g.offer!==o)return;
+    if(busy||reading||queue.length||document.hidden)return drift();
+    if(o.beats?.length){nextBeat();save();drift()}else if(o.t==='scene')sealScene();
+  },1200);
+}
+// Dealing on closes any bargaining between other players at once. An offer to you still gets its turn.
+function dealOn(){
+  for(let k=0;k<30&&g.offer?.t==='scene';k++){const o=g.offer,w=pieceIn(o);g.offer=null;if(w&&w.at===w.of)sale(g,w,o.b,Math.min(cashOf(g,o.b),o.price));market(g)}
+  const opening=g.offer&&queue.findLast(j=>j.beat);queue=queue.filter(j=>!j.beat||j===opening);toEnd=true; // drop lines about deals already closed
+  if(!g.offer&&g.players.filter(p=>p.stack>0).length>1){startHand(g);pour(g)}
+  step();
 }
 // ---- selling in the middle of a hand ----
 // On your own turn, you may sell while someone still in the hand could bet more than you have left.
-const canSellNow=(g,i)=>g.turn===i&&g.street!=='idle'&&worn(g,i).length>0&&g.players.some((o,j)=>j!==i&&!o.folded&&o.stack+o.bet>g.players[i].stack+g.players[i].bet)&&g.players.some((o,j)=>j!==i&&cashOf(g,j)>=50);
+const canSellNow=(g,i)=>g.turn===i&&g.street!=='idle'&&sellable(g,i).length>0&&g.players.some((o,j)=>j!==i&&!o.folded&&o.stack+o.bet>g.players[i].stack+g.players[i].bet)&&g.players.some((o,j)=>j!==i&&cashOf(g,j)>=50);
 // Those who are not in the hand buy first. Someone still in it buys only when nobody else can.
 function buyers(g,s,n){
   const all=[0,1,2,3,4,5].filter(j=>j!==s&&cashOf(g,j)>=n),out=all.filter(j=>g.players[j].folded);
@@ -747,17 +1271,18 @@ function sellMidHand(g,i){
   const w=nextToSell(g,i),ask=askFor(w),low=tens(ask*.7),who=buyers(g,i,low);
   if(!who.length)return false;
   if(short>300)p.sellKey=''; // may need to sell more than one piece
-  if(who.includes(0)&&(g.players[0].folded||who.length===1)){g.offer={t:'buy',s:i,item:w.item,price:ask,floor:floorFor(w,ask),mid:true};p.sellKey=key;return true}
-  const j=who.find(j=>j);sale(g,w,j,cashOf(g,j)>=ask&&w.worth!=='minor'?ask:Math.min(cashOf(g,j),low));return true;
+  if(who.includes(0)&&(g.players[0].folded||who.length===1)){if(chatOn())dealScene(g,i,0,w,ask);else g.offer={t:'buy',s:i,item:w.item,price:ask,floor:floorFor(w,ask),mid:true};p.sellKey=key;return true}
+  const j=who.find(j=>j),price=cashOf(g,j)>=ask&&w.worth!=='minor'?ask:Math.min(cashOf(g,j),low);
+  if(chatOn())dealScene(g,i,j,w,price);else sale(g,w,j,price);return true;
 }
 
-const TASKS=['tell the table an embarrassing story','sing a line of a song','give everyone here a compliment','admit who the best player at the table is','top up everyone\'s drinks','do your best impression of someone here'];
+let TASKS=[];
 // You ask for something of yours back. The holder names a price, sets a small task, or says no.
 function askBack(w,bid){
   const h=g.players[w.at],x=Math.random();
   w.wait=g.hand+3;
   if(x<.15){
-    if(chatOn())voice(w.at,`${cfg.name||BLANK.name} asks for their ${w.item} back. You are keeping it for now. Say so playfully.`);
+    if(chatOn())voice(w.at,T('keepIt',{me:cfg.name||BLANK.name,item:w.item}));
     say(g,`${h.name} won't give back your ${w.item} just yet.`,'sale');step();return;
   }
   g.offer={t:'mine',s:w.at,item:w.item,floor:w.value,price:x<.4?tens(w.value*1.3):w.value,...(x>.7?{task:pick(TASKS)}:{})};
@@ -769,9 +1294,9 @@ function answered(){g.offer=null;g.undo=null;toEnd=true;step()}
 function openOffer(){
   const o=g.offer,me=cfg.name||BLANK.name;if(!o||o.said||!chatOn())return;
   o.said=true;
-  if(!o.s){const s=speaker([]);voice(s,`${me} just ran out of chips. By the house rules they can sell a piece of clothing to stay in. Tease them about which piece it will be. They are wearing: ${outfit(g,0)}. Do not name a price.`);return}
+  if(!o.s){const s=speaker([]);voice(s,T('openSell',{me,left:outfit(g,0)}));return}
   g.partner=g.players[o.s].name;
-  voice(o.s,o.t==='buy'?`You ${o.mid?'are short of chips in the middle of a hand you like':'are out of chips'}, so you offer to sell ${me} your ${o.item} for $${o.price}. Make the offer to ${me} and say that number. Nothing is agreed yet.`
+  voice(o.s,o.t==='buy'?`You ${o.mid?'are short of chips in the middle of a hand you like':'are out of chips'}, so you offer to sell ${me} your ${o.item} for $${o.price}. Make the offer to ${me} and say that number, reluctantly: you hate to lose it and it shows. Nothing is agreed yet.`
     :o.t==='back'?`${me} has your ${o.item}. You want it back and offer $${o.price}; say that number. Nothing is agreed yet.`
     :`${me} asks for their ${o.item} back. You would do it for $${o.price}; say that number.${o.task?` First, ${me} has to ${o.task}; say that too.`:''} Nothing is agreed yet.`);
 }
@@ -797,7 +1322,7 @@ function offerCard(c){
     grid(...sellable(g,0).map(w=>btn('Sell '+w.item,()=>{
       const base={minor:200,standard:300,major:380}[w.worth];
       o.item=w.item;o.bids=(o.mid?buyers(g,0,50):shuffle([1,2,3,4,5].filter(i=>cashOf(g,i)>=50))).slice(0,3).map(j=>({j,price:Math.min(cashOf(g,j),tens(base*(.8+Math.random()*.4)))})).sort((a,b)=>b.price-a.price);step();
-    })),o.mid?btn('Never mind',answered):btn('Sit out',()=>{g.players[0].quit=true;say(g,'You sit out and keep your place on the couch.','sale');answered()}));
+    })),o.mid?btn('Never mind',answered):btn('Sit out',()=>{g.players[0].quit=true;say(g,T('sitOut'),'sale');answered()}));
   }else{
     const w=find();
     text(`Offers for your ${o.item}:`);
@@ -809,7 +1334,7 @@ function offerCard(c){
 // Lets you back in after sitting out, while you still have something to sell.
 function rejoin(){
   const p=g.players[0];
-  return !p.stack&&!g.offer&&worn(g,0).length&&g.players.some((q,i)=>i&&cashOf(g,i)>=50)?[btn('Sell something and rejoin',()=>{p.quit=false;g.offer={t:'sell'};step()})]:[];
+  return !p.stack&&!g.offer&&sellable(g,0).length&&g.players.some((q,i)=>i&&cashOf(g,i)>=50)?[btn('Sell something and rejoin',()=>{p.quit=false;g.offer={t:'sell'};step()})]:[];
 }
 // A warning before a blind would mark something down, with a way out.
 function cashTip(c){
@@ -827,10 +1352,10 @@ function wearRow(w,text){
 }
 const underage=t=>/\b(1[0-7]|[1-9])[\s-]*(years?|yrs?)[\s-]*old\b|\b(aged?|i['’]?m|i am|is)\s+(1[0-7]|[1-9])\b(?!\s*(feet|foot|ft|kids|children|['’]))|\b(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[\s-]years?[\s-]old|\b(teen(age[rd]?)?|underage|schoolgirl|schoolboy)\b/i.test(t);
 
-// ---- making clothing deals in conversation ----
+// ---- making deals in conversation ----
 // The text model only reads what you mean and voices the characters. Code owns the deal: who may sell, the prices, and
 // the agreement. So nothing changes hands unless a line in the log says so. Without a key, the same deals use buttons.
-const FLIRT=to=>`This is the playful heart of the evening. Be flirtatious, teasing and a little bold about it, in your own voice and true to how you two stand with each other, like grown-ups who enjoy each other's company. Keep it suggestive rather than explicit. If ${to} is family, tease without flirting. You may add one short action in asterisks. Two to four sentences.`;
+const FLIRT=to=>T('flirt',{to,chip:T('chip')});
 const YES=/\b(deal|sold|yes|yeah|yep|yup|ok|okay|sure|fine|agreed|done|gladly|absolutely|of course|you're on|you got it|i'?ll take (it|them|that)|i'?ll buy (it|them)|let'?s do it|i accept|works for me)\b/i;
 const NO=/\b(no|nope|nah|pass|never|not (now|today|interested|buying|selling|for sale|a chance)|no thanks|keep (it|them|your|my)|too (much|rich|steep|low|little)|forget it|don'?t|won'?t|can'?t)\b/i;
 const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,a:1};
@@ -842,34 +1367,25 @@ function amountIn(t){
   let m=t.match(new RegExp(`\\b(${n}) hundred(?: and)?(?: (${z}))?\\b`,'i'));if(m)return NUMS[m[1].toLowerCase()]*100+(m[2]?TENS[m[2].toLowerCase()]:0);
   m=t.match(new RegExp(`\\b(${n.replace('|a','')}) (${z})\\b`,'i'));return m?NUMS[m[1].toLowerCase()]*100+TENS[m[2].toLowerCase()]:0;
 }
-const noun=w=>w.item.toLowerCase().split(/[^a-z]+/).filter(Boolean).at(-1);
 const mentions=(t,w)=>t.toLowerCase().includes(w.item.toLowerCase())||new RegExp('\\b'+noun(w).replace(/s$/,'')+'s?\\b','i').test(t);
 const theirsTo=(w,i)=>w.of===i&&w.at===i;
 const mayNow=i=>g.street==='idle'?!g.players[i].stack&&g.hand>0:canSellNow(g,i);
-const dealWords=/\b(buy|sell|selling|sold|offer|trade|pay|price|how much|chips? for|wager)\b|\$\s?\d|\bback\b/i;
-const maybeDeal=t=>!!g.offer||(dealWords.test(t)&&(g.wear.some(w=>!w.last&&mentions(t,w))||[0,1,2,3,4,5].some(mayNow)));
+const dealWords=/\b(buy|sell|selling|sold|offer|trade|pay|price|how much|chips? for|wager)\b|\$\s?\d|\d\s*(gold|coins?)\b|\bback\b/i;
+const maybeDeal=t=>g.offer?.t!=='scene'&&!!g.offer||g.offer?.t!=='scene'&&(dealWords.test(t)&&(g.wear.some(w=>!w.last&&mentions(t,w))||[0,1,2,3,4,5].some(mayNow)));
 
 // What did you mean? Short, clear answers are read here; anything else goes to the text model.
 function quickRead(t){
   const o=g.offer,n=amountIn(t),words=t.trim().split(/\s+/).length;
   if(!o||(o.t==='sell'&&!o.s))return null;
   if(g.players.some((p,i)=>i&&i!==o.s&&hail(t,p.name)))return null;
-  if(n>=40&&words<=12&&!t.includes('?')&&(words<=6||/\$|hundred/i.test(t)||dealWords.test(t)))return {act:'COUNTER',price:n};
+  if(n>=40&&words<=12&&!t.includes('?')&&(words<=6||/\$|hundred|gold|coins?/i.test(t)||dealWords.test(t)))return {act:'COUNTER',price:n};
   const y=YES.test(t),no=NO.test(t);
   if(words<=8&&!t.includes('?')&&y!==no)return {act:y?'ACCEPT':'REFUSE'};
   return null;
 }
 function readPrompt(t){
   const me=cfg.name||BLANK.name,o=g.offer,list=i=>worn(g,i).map(w=>w.item).join(', ')||'nothing to sell';
-  return [{role:'system',content:`People at a poker table sell each other pieces of clothing for chips. Work out what ${me}'s newest message is doing. Answer with exactly one line in the form ACTION | person | item | price, with - for anything not said. The actions are:
-BUY: ${me} offers to buy someone's clothing, or asks what it would cost.
-SELL: ${me} offers to sell their own clothing.
-GETBACK: ${me} wants back their own piece that someone else now has.
-GIVEBACK: ${me} offers someone their own piece back.
-ACCEPT: ${me} clearly agrees to the offer now on the table.
-COUNTER: ${me} names a different price for the offer now on the table.
-REFUSE: ${me} turns down the offer now on the table.
-NONE: anything else, including jokes, flirting, questions and talk about clothes without a deal. If you are not sure, answer NONE.`},
+  return [{role:'system',content:T('readSys',{me})},
   {role:'user',content:`Offer on the table: ${o&&o.item?`${offerText(o)}`:'none'}\nWhat people could sell:\n${g.players.map((p,i)=>`${i?p.name:me}: ${list(i)}`).join('\n')}\nPieces that have changed hands: ${g.wear.filter(w=>w.at!==w.of).map(w=>`${w.of?g.players[w.of].name:me}'s ${w.item}, now with ${w.at?g.players[w.at].name:me}`).join('; ')||'none'}\nRecent talk:\n${g.log.filter(l=>l[1]==='chat').slice(-6,-1).map(l=>`${l[2]==='You'?me:l[2]}: ${l[0]}`).join('\n')}\n\n${me}'s newest message: ${t}`}];
 }
 function parseRead(a){
@@ -877,21 +1393,28 @@ function parseRead(a){
   const [,who='',item='',price='']=m[2].split('|').map(x=>x.trim());
   return {act:m[1],who:g.players.findIndex((p,i)=>i&&hail(who,p.name)),item,price:amountIn(price)||0};
 }
-const offerText=o=>{const me=cfg.name||BLANK.name,n=g.players[o.s].name;return o.t==='buy'?`${n} would sell ${me} the ${o.item} for $${o.price}`:o.t==='sell'?`${n} would buy ${me}'s ${o.item} for $${o.price}`:o.t==='back'?`${n} would buy back their own ${o.item} from ${me} for $${o.price}`:`${n} would give ${me} back the ${o.item} for $${o.price}`};
+const offerText=o=>{const me=cfg.name||BLANK.name,n=g.players[o.s].name;if(o.t==='scene')return `${g.players[o.b].name} wants ${n}'s ${o.item} for $${o.price}`;return o.t==='buy'?`${n} would sell ${me} the ${o.item} for $${o.price}`:o.t==='sell'?`${n} would buy ${me}'s ${o.item} for $${o.price}`:o.t==='back'?`${n} would buy back their own ${o.item} from ${me} for $${o.price}`:`${n} would give ${me} back the ${o.item} for $${o.price}`};
 
 // Has a character say something about a deal. The outcome is already decided, and they are told to match it.
 function voice(i,what,to){queue.push({i,mine:true,off:true,why:`${what} ${FLIRT(to||cfg.name||BLANK.name)}`})}
-// Two computer characters who just made a deal always have a word about it.
+// Buying a piece back gets a word from one of the two.
 function banter(a,b,what){
   if(!chatOn()||!a||!b)return;
-  const A=g.players[a].name,B=g.players[b].name;
-  queue.push({i:a,off:true,keep:true,why:`${what} Say something to ${B} as it changes hands. ${FLIRT(B)}`},{i:b,off:true,keep:true,why:`${what} Answer ${A}, who just spoke to you about it. ${FLIRT(A)}`});
+  const [i,j]=Math.random()<.5?[a,b]:[b,a],J=g.players[j].name;
+  queue.push({i,off:true,keep:true,why:`${what} Say something to ${J} about it. ${FLIRT(J)}`});
+}
+// A sale between two characters gets one line now, and the teasing carries on over the next few actions.
+function afterglow(s,b,w,price){
+  g.tease=3;
+  if(!chatOn()||!s||!b)return;
+  const S=g.players[s].name,B=g.players[b].name,gloat=Math.random()<.6;
+  queue.push({i:gloat?b:s,off:true,keep:true,why:T('after',{L:S,item:w.item,W:B,price,left:outfit(g,s),react:gloat?T('gloat',{L:S}):T('lose'),flirt:FLIRT(gloat?S:B)})});
 }
 // The sale price rule always gets a laugh.
 function joke(){
   const what=g.gag;g.gag=null;if(!what||!chatOn())return;
-  const a=speaker([]),b=speaker([a]),why=`The sale price rule just happened: someone had no cash left and owed less than a piece of clothing was worth, so ${third(what)} is marked down for good, like something on a clearance rack.`;
-  queue.push({i:a,off:true,keep:true,brief:true,why:`${why} Make fun of this silly rule, or of whoever owns or bet the piece.`},{i:b,off:true,keep:true,brief:true,why:`${why} ${g.players[a].name} just joked about it. Add your own joke.`});
+  if(queue.length)return;
+  queue.push({i:speaker([]),off:true,keep:true,brief:true,why:T('gag',{what:third(what)})});
 }
 const pieceIn=o=>g.wear.find(w=>w.item===o.item&&w.of===(o.t==='sell'||o.t==='mine'?0:o.s));
 function snapshot(){return JSON.stringify({wear:g.wear,stacks:g.players.map(p=>p.stack),quit:g.players.map(p=>!!p.quit)})}
@@ -899,11 +1422,11 @@ const moment=()=>[g.hand,g.street,g.turn,pot(g),g.wear.map(w=>w.at).join('')].jo
 function agree(o,price){
   const me=cfg.name||BLANK.name,w=pieceIn(o),before=snapshot(),n=g.players[o.s].name,left=()=>outfit(g,o.s);
   g.offer=null;g.players[0].quit=false;
-  if(o.t==='buy'){g.players[o.s].quit=false;sale(g,w,0,price);voice(o.s,`You and ${me} just agreed: you sold ${me} your ${o.item} for $${price}, and you are taking it off and handing it over now. You are left wearing: ${left()}.`)}
-  if(o.t==='sell'){sale(g,w,o.s,price);voice(o.s,`You and ${me} just agreed: you bought ${me}'s ${o.item} for $${price}, and ${me} is handing it to you now. ${me} is left wearing: ${outfit(g,0)}.`)}
-  if(o.t==='back'){buyBack(g,w,price);voice(o.s,`You and ${me} just agreed: you bought back your own ${o.item} for $${price}, and you are putting it on again.`)}
+  if(o.t==='buy'){g.players[o.s].quit=false;sale(g,w,0,price);voice(o.s,T('sold',{me,item:o.item,price,left:left()}))}
+  if(o.t==='sell'){sale(g,w,o.s,price);voice(o.s,T('bought',{me,item:o.item,price,left:outfit(g,0)}))}
+  if(o.t==='back'){buyBack(g,w,price);voice(o.s,T('again',{me,item:o.item,price}))}
   if(o.t==='mine'){buyBack(g,w,price);voice(o.s,`You and ${me} just agreed: you gave ${me} back their ${o.item} for $${price}.${o.task?` Before that, ${me} did what you asked: ${o.task}. React to how that went.`:''}`)}
-  g.undo={was:before,at:moment(),text:g.log.findLast(l=>l[1]==='sale'&&/\$/.test(l[0]))[0]};
+  g.undo={was:before,at:moment(),text:g.log.findLast(l=>l[1]==='sale'&&/\d/.test(l[0]))[0]};
 }
 function undoDeal(){
   const u=g.undo;if(!u||u.at!==moment())return;
@@ -931,10 +1454,10 @@ function passDeal(spoken){
   g.offer=null;
   if(o.t==='sell'&&!o.mid&&!g.players[0].stack){
     if(o.s)g.offer={t:'sell',said:true}; // turning down one buyer is not sitting out
-    else{g.players[0].quit=true;if(!spoken)say(g,'You sit out for now and keep your place on the couch.','sale')}
+    else{g.players[0].quit=true;if(!spoken)say(g,T('sitOut'),'sale')}
   }
-  if(o.s&&spoken)voice(o.s,`${me} turned down the deal over the ${o.item}. Nothing is sold. React playfully.`);
   if(o.t==='buy')leftOver(o);
+  if(o.s&&spoken&&!g.offer?.beats)voice(o.s,`${me} turned down the deal over the ${o.item}. Nothing is sold. React playfully.`);
 }
 const floorFor=(w,ask)=>tens(ask*{minor:.6,standard:.8,major:.9}[w.worth]);
 const pickBuyer=(who,n)=>who>0&&cashOf(g,who)>=n?who:(g.street==='idle'?shuffle([1,2,3,4,5].filter(j=>cashOf(g,j)>=n)):buyers(g,0,n).filter(j=>j))[0];
@@ -952,18 +1475,19 @@ function carryOut(d,t){
     let w=find(w=>w.of&&theirsTo(w,w.of)&&(who<1||w.of===who));const s=w?w.of:who;
     if(s<1)return false;
     const p=g.players[s];
-    if(!mayNow(s)){voice(s,`${me} wants to buy ${w?`your ${w.item}`:'something you are wearing'}${d.price?` for $${d.price}`:''}. You ${g.street==='idle'?'still have chips, so you are':'are'} not selling anything right now. Turn it down playfully; they would have to win your chips first. Nothing is sold.`);return true}
-    if(!worn(g,s).length){voice(s,`${me} wants to buy something you are wearing, but you are down to underwear and that is where it stops. Say so with a laugh.`);return true}
+    if(!mayNow(s)){voice(s,T('wantBuy',{me,item:w?`your ${w.item}`:T('something'),for:d.price?` for $${d.price}`:'',state:g.street==='idle'?'still have chips, so you are':'are'}));return true}
+    if(!sellable(g,s).length){voice(s,T('floorHit',{me}));return true}
+    if(w&&!sellable(g,s).includes(w)){voice(s,T('notForSale',{me,item:w.item}));return true}
     if(!w)w=nextToSell(g,s);
     const ask=p.quit?tens(askFor(w)*1.1):askFor(w);
     if(g.offer?.t==='buy'&&g.offer.s!==s)passDeal();
     g.offer={t:'buy',s,item:w.item,price:ask,floor:floorFor(w,ask),mid:g.street!=='idle',said:true};
-    if(d.price)haggle(g.offer,d.price);else voice(s,`${me} asks what it would take to buy your ${w.item}. Your price is $${ask}; say that number. Nothing is agreed yet.`);
+    if(d.price)haggle(g.offer,d.price);else voice(s,T('askPrice',{me,item:w.item,first:soldBefore(g,s)?'':T('askFirst'),price:ask}));
     return true;
   }
   if(d.act==='SELL'){
     const w=find(w=>theirsTo(w,0)),can=sellable(g,0);
-    if(!mayNow(0)){const s=who>0?who:speaker([]);voice(s,`${me} offers to sell their clothes, but ${me} still has plenty of chips, so there is no sale by the house rules. Tease them for being so eager.`);return true}
+    if(!mayNow(0)){const s=who>0?who:speaker([]);voice(s,T('eager',{me}));return true}
     if(!w||!can.includes(w)){const s=who>0?who:speaker([]);voice(s,`${me} offers to sell something. Ask which piece it will be: ${can.map(x=>x.item).join(', ')}. Nothing is agreed yet.`);return true}
     const j=pickBuyer(who,50);
     if(!j){say(g,'Nobody has the cash to buy anything right now.','note');return true}
@@ -998,7 +1522,7 @@ function readDeal(text,otherwise){
       if(o?.task&&!o.did&&!NO.test(text)&&text.trim().split(/\s+/).length>3){o.did=true;haggle(o,o.price);done=true} // whatever you just did counts
       else{
         let d=quickRead(text);
-        if(!d)d=parseRead(await ask(readPrompt(text),40,cfg,null,0));
+        if(!d)d=parseRead(await ask(readPrompt(text),40,K,null,0));
         if(mine!==night)return;
         if(d&&d.act!=='NONE'&&(!o||g.offer===o||!['ACCEPT','COUNTER','REFUSE'].includes(d.act)))done=carryOut(d,text);
       }
@@ -1016,25 +1540,21 @@ function dealStrip(c){
   if(u&&u.at===moment()){const d=el('div','fact');d.append(el('span','offer',u.text),btn('Undo',undoDeal));c.append(d)}
   if(!o)return false;
   const cash=cashOf(g,0),n=o.s?g.players[o.s].name:'';
-  c.append(el('p','offer',!o.s?'You are out of chips. Offer someone a piece of your clothing in the chat, or sit out.'
+  c.append(el('p','offer',!o.s?T('outStrip')
     :(o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+' Answer in the chat.'));
   const waits=!(o.t==='sell'&&o.mid);
-  c.append(row('',btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
+  c.append(row('',...(o.beats?.length&&!o.auto?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
   return waits;
 }
 
 // ---- settings: kept in this browser only, apart from the saved game ----
-const SETKEY='lrp-settings',MODEL='cognitivecomputations/dolphin-mistral-24b-venice-edition';
-const BLANK={key:'',model:MODEL,talk:'normal',name:'Alex',about:"A thirty-five-year-old man playing to relax and maybe win some extra money. Average build, short brown hair, easy smile.",ties:{},clothes:"watch, shoes, sweater, t-shirt, jeans",under:"boxer shorts"};
+let SETKEY='',BLANK={};
 let cfg=Object.assign({},BLANK),canStore=true;
 function loadCfg(){try{const s=JSON.parse(localStorage.getItem(SETKEY));if(s){Object.assign(cfg,s);return true}}catch(e){canStore=false}return false}
 function saveCfg(){try{localStorage.setItem(SETKEY,JSON.stringify(cfg));canStore=true}catch(e){canStore=false}return canStore}
 
 // "You raise to $20 and are all in." becomes "Alex raises to $20 and is all in."
 const third=t=>t.replace(/(^|\. )You (\w+)/,(m,a,v)=>a+(cfg.name||BLANK.name)+' '+(v==='are'?'is':v+'s')).replace(/ and are all in/,' and is all in').replace(/\b(to|from|sells) you\b/,`$1 ${cfg.name||BLANK.name}`).replace(/\byour\b/gi,`${cfg.name||BLANK.name}'s`);
-
-// Who someone is to the player, such as "my wife". Set on their card and kept for later games.
-const tie=name=>cfg.ties?.[name]||CAST.find(c=>c.name===name).tie||'';
 
 // ---- how long a line may be, in words ----
 const LIMIT={hand:24,chat:60,you:80};
@@ -1051,25 +1571,33 @@ function trimTo(t,max,strict){
 
 // ---- what a character is told ----
 // Only this character's own cards, secret and traits go in. Nobody else's do.
+// What is known about the player's own things, when the game made them up.
+const myTales=()=>{const l=yourClothes().map(([t])=>[t,M.family&&cfg.tales?.[t]?.[1]]).filter(x=>x[1]);return l.length?' About their things: '+l.map(([t,x])=>`${t}: ${x}`).join(' '):''};
+const who=c=>c.people?`${c.people}, ${c.child?(c.gender==='woman'?'a girl':'a boy'):c.gender}, ${c.age} years old`:`${c.gender}, ${c.age}`;
 function persona(g,p,confess){
   const i=g.players.indexOf(p),lost=k=>{const l=g.wear.filter(w=>w.of===k&&w.at!==k);return l.length?` Sold tonight for chips: ${l.map(w=>`${w.item} (${w.at?g.players[w.at].name:me} has it)`).join(', ')}.`:''};
   const c=CAST.find(x=>x.name===p.name),s=STORIES.find(x=>x.id===p.story),me=cfg.name||BLANK.name;
   const fill=t=>t.replaceAll('{someone}',p.someone).replaceAll('{player}',me);
-  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const t=tie(o.name);const k=g.players.indexOf(o),sold=lost(k);return `- ${o.name}, ${d.gender}, ${d.age}. ${d.looks} ${STORIES.find(x=>x.id===o.story).story}${sold?` Wearing now: ${outfit(g,k)}.${sold}`:''}${t?` ${me} describes ${o.name} as: ${t}.`:''}${o.facts.length?' Known: '+o.facts.join(' '):''}`});
+  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const r=bondOf(p.name,o.name),m=bondOf('You',o.name),t=[...g.bonds.filter(x=>x!==r&&[x.a,x.b].includes(o.name)&&![x.a,x.b].includes(p.name)).map(bystander)].filter(Boolean).join(' ');const k=g.players.indexOf(o),sold=lost(k);return `- ${o.name}, ${who(d)}. ${d.looks} ${storyOf(o)}${sold||M.family?` ${T('Wearing')}: ${outfit(g,k)}.${sold}`:''}${r&&between(r,p.name,o.name)?` Between you two: ${between(r,p.name,o.name)}`:''}${t?` ${t}`:''}${o.facts.length?' Known: '+o.facts.join(' '):''}`});
   return [
-    `You are ${p.name}, a fictional ${c.age}-year-old ${c.gender} at a friendly late-night No-Limit Texas Hold'em game in a living room. Stay in character and never mention being an AI.`,
-    `Your looks: ${c.looks} You are wearing now: ${outfit(g,i)}.${lost(i)}`,
+    T('open',{name:p.name,age:c.age,gender:c.gender,who:who(c)}),
+    c.child?T('kid'):'',
+    `Your looks: ${c.looks} ${T('youWear')}: ${outfit(g,i)}.${lost(i)}${c.tales?' '+c.tales:''}`,
     `Your story: ${fill(s.story)}`,
+    g.players.slice(1).filter(o=>o!==p&&o.someone===p.name).map(o=>STORIES.find(x=>x.id===o.story).learns?.replaceAll('{name}',o.name).replaceAll('{player}',me).replaceAll('{someone}',p.name)).filter(Boolean).join(' '),
+    s.state&&g.hand<25?`Right now, though it wears off over the evening: ${s.state}`:'',
     p.facts.length?`What has come out about you at this table. It is true, and replaces your story where they differ: ${p.facts.join(' ')}`:'',
     `${p.told?'Your secret, which you have now admitted to everyone':confess?'Your secret, which you are about to admit':'Your secret, which you never state outright'}: ${fill(s.secret)}`,
-    `Your manner: ${s.voice} Let it show in what you say, never in long or fancy sentences. You talk like a real person at a kitchen table.`,
+    T('manner',{voice:s.voice}),
     `How you handle your poker face: ${FACES[p.face]}`,
-    ['','You have had a drink or two and are a little loose.','You are tipsy. Your poker face slips now and then.','You are drunk. You are blunt and a bit silly, and the truth about your cards and feelings slips out.'][drunk(p)],
-    `Also at the table, all adults who know each other:\n${others.join('\n')}\n- ${me}. ${cfg.about} Wearing now: ${outfit(g,0)}.${lost(0)}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
-    tie(p.name)?`Who you are to ${me}, in ${me}'s words: ${tie(p.name)}. Behave like it.`:`You and ${me} are friends.`,
-    `You came for the company as much as the cards. You are curious about the others and happy to talk about your own life, making up small everyday details that fit your story.`,
-    `House rule: anyone out of chips may sell a piece of clothing to another player, and the piece becomes a chip that can be bet and won. If someone has no cash left and owes less than a piece is worth, it goes in at a "sale price" and stays that cheap for good, which everyone finds ridiculous. Only agree to a sale or a price when the message you are answering says you did; otherwise leave it open. Nobody has to sell, and nobody takes off anything that is not listed as sold. People do feel self-conscious when they are short of clothes, and they joke about it.`,
-    `Rules: Reply with only the words ${p.name} says out loud, as short, casual talk between old friends: plain everyday words, contractions, half sentences. Most lines are under fifteen words. Only when someone asks you for a story, or you are telling something from your life, take two to four plain sentences. Never narrate or analyze the game, explain what a bet means, describe the mood, or use metaphors about stories, stages, dances or journeys. If the recent talk contains wordy lines, do not copy their style. No name in front, no quotation marks, no narration. React to what was just said or done. Say something new: never reuse a phrase from the recent talk. The chips, bets and results you are given are correct, so do not contradict them or invent others. ${me} may use a nickname or misspell your name. Never speak for anyone else. Never name your exact cards while a hand is being played. You may comment on a move already made, but never announce a new bet, call or fold; those happen separately. Always react when someone speaks to you. If you would rather not answer in words, reply with only a short action in asterisks, in the third person, such as *glares at ${me}*. Teasing is fine, and so is flirting between adults who are not related.`
+    T('drunk'+drunk(p)),
+    `${T('also')}\n${others.join('\n')}\n- ${me}. ${cfg.about} ${T('Wearing')}: ${outfit(g,0)}.${lost(0)}${myTales()}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
+    between(bondOf(p.name,'You'),p.name,'You')?`Between you and ${me}: ${between(bondOf(p.name,'You'),p.name,'You')}`:T('strangers',{me}),
+    T('ties'),
+    T('curious'),
+    T('house',{chip:T('chip')}),
+    T('rules',{name:p.name,me}),
+    SAFE[M.family?'family':'adult']
   ].filter(Boolean).join('\n\n');
 }
 function feeling(g,i){
@@ -1079,7 +1607,7 @@ function feeling(g,i){
 function scene(g,i,why,off,brief){
   const told=l=>l[1]==='chat'&&!l[3]&&!(brief&&l[2]!=='You'&&count(l[0])>LIMIT.hand);
   const p=g.players[i],me=cfg.name||BLANK.name,nm=o=>o===g.players[0]?me:o.name,[sb,bb]=blinds(g),on=g.street!=='idle';
-  const own=!p.cards.length?`You are out of chips and out of the game, wearing ${outfit(g,i)}. You are still here, drinking and chatting.${g.wear.some(w=>w.of===i&&w.at!==i)?' You are a little embarrassed about what you had to sell, and you can admit it.':''}`
+  const own=!p.cards.length&&p.stack?'You are waiting for the next hand to be dealt.':!p.cards.length?T('ownOut',{left:outfit(g,i),shy:g.wear.some(w=>w.of===i&&w.at!==i)?T('shy'):''})
     :!on?'The hand is over.'
     :p.folded?'You folded this hand.'
     :`Your hidden cards: ${p.cards.map(cardText).join(' ')}. You privately think your hand is ${feeling(g,i)}.`;
@@ -1087,13 +1615,13 @@ function scene(g,i,why,off,brief){
   const from=g.log.indexOf(g.log.filter(told).slice(-16)[0]),lines=from<0?[]:g.log.slice(from).filter(l=>told(l)||l[1]==='head').map(l=>l[1]==='head'?`(${l[0].match(/^Hand \d+/)?.[0]||'A new hand'} begins)`:`${l[2]==='You'?me:l[2]}: ${l[0]}`);
   const table=g.offer?.item?`On the table right now: ${offerText(g.offer)}. Nothing is agreed.`:'';
   // Away from the game, only the talk matters.
-  if(off)return [`It is hand ${g.hand} of a relaxed evening.${p.stack?'':` You are out of the game, wearing ${outfit(g,i)}, drinking and chatting.`}`,table,lines.length?`Recent talk:\n${lines.join('\n')}`:'',`${why} ${brief?BRIEF():''} What do you say, ${p.name}?`].filter(Boolean).join('\n\n');
+  if(off)return [`It is hand ${g.hand} of a relaxed evening.${p.stack?'':T('offOut',{left:outfit(g,i)})}`,table,lines.length?`Recent talk:\n${lines.join('\n')}`:'',`${why} ${brief?BRIEF():''} What do you say, ${p.name}?`].filter(Boolean).join('\n\n');
   return [
     `Hand ${g.hand}, blinds $${sb}/$${bb}. ${on?`Pot $${pot(g)}. This hand's shared cards: ${g.board.map(cardText).join(' ')||'none yet, the flop has not been dealt'}.`:'Between hands.'}`,
     `Chips: ${g.players.map(o=>`${nm(o)} ${o.stack?'$'+o.stack:on&&!o.folded?'all in':'out'}${on&&o.folded&&o.stack?' (folded)':''}`).join(', ')}.`,
     g.recent.length?`Results of the last hands: ${g.recent.join(' ')}`:'',
     g.night.length?`Earlier tonight: ${g.night.join(' ')}`:'',
-    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>l[1]!=='chat'&&l[1]!=='fact').slice(-16).map(l=>third(l[0])).join(' ')}`,
+    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>!['chat','fact','note'].includes(l[1])).slice(-16).map(l=>third(l[0])).join(' ')}`,
     own,
     table,
     lines.length?`Recent talk:\n${lines.join('\n')}`:'Nobody has said anything yet.',
@@ -1116,34 +1644,41 @@ class ChatError extends Error{constructor(m,again){super(m);this.again=again}} /
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Phones cut connections while the page is in the background, so wait until it is back in view.
 const inView=()=>document.hidden?new Promise(r=>document.addEventListener('visibilitychange',r,{once:true})):null;
-async function askOnce(messages,max,c,job,temperature){
-  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000),cancel=()=>stop.abort();
+let blocked=false;addEventListener('securitypolicyviolation',e=>{if(/anthropic|openrouter/.test(e.blockedURI))blocked=true});
+async function askOnce(messages,max,c,job,temperature,opts={}){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),opts.time||30000),cancel=()=>stop.abort(),claude=c.provider==='anthropic',home=claude?'Anthropic':'OpenRouter';
   job?.addEventListener('abort',cancel);
+  if(!opts.schema)messages=messages.map(m=>({...m,content:coin(m.content,true)}));
   let r,d;
   try{
-    r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:stop.signal,
+    r=claude?await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:stop.signal,
+      headers:{'x-api-key':c.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true','Content-Type':'application/json'},
+      body:JSON.stringify({model:c.model,max_tokens:max,messages:messages.filter(m=>m.role!=='system'),...(messages[0].role==='system'?{system:messages[0].content}:{}),
+        thinking:{type:opts.schema?'adaptive':'disabled'},output_config:{effort:'low',...(opts.schema?{format:{type:'json_schema',schema:opts.schema}}:{})}})})
+    :await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:stop.signal,
       headers:{Authorization:'Bearer '+c.key,'Content-Type':'application/json'},
       body:JSON.stringify({model:c.model,messages,max_tokens:max,temperature,...(temperature>.5?{frequency_penalty:.3,presence_penalty:.3}:{})})});
     d=await r.json();
   }catch(e){
-    if(stop.signal.aborted)throw new ChatError('The text model took too long to answer.',true);
-    if(!r)throw new ChatError('Could not reach OpenRouter. Check your connection.',true);
-    if(r.ok)throw new ChatError('The answer from OpenRouter was cut off.',true);
+    if(stop.signal.aborted)throw new ChatError('The text model took too long to answer.',!opts.schema);
+    if(!r)throw new ChatError(`Could not reach ${home}. ${window.top!==window||blocked?'This page seems to be open in a preview that blocks it. Open the file in a normal browser window, such as Chrome.':'Check your connection, or try another browser. An ad blocker or security program can also cause this.'}`,true);
+    if(r.ok)throw new ChatError(`The answer from ${home} was cut off.`,true);
   }finally{clearTimeout(t);job?.removeEventListener('abort',cancel)}
-  const err=d?.error||d?.choices?.[0]?.error,code=err?.code||r.status;
+  const err=d?.error||d?.choices?.[0]?.error,code=claude?r.status:err?.code||r.status;
   if(err||!r.ok){
-    const known={401:'OpenRouter did not accept the API key. Check it in Settings.',402:'Your OpenRouter account is out of credit.',429:'The text model is busy or rate limited. Try again in a minute.'}[code];
-    throw new ChatError(known||`OpenRouter reported a problem (${code}): ${String(err?.message||'no details').slice(0,160)}`,[408,429,500,502,503,504].includes(+code));
+    const poor=code===402||claude&&/credit balance|usage limit/i.test(err?.message);
+    const known=poor?`The ${home} account is out of credit or has reached its spending limit.`:{401:`${home} did not accept the API key. A new key file may be needed.`,429:'The text model is busy or rate limited. Try again in a minute.',529:'The text model is busy. Try again in a minute.'}[code];
+    throw new ChatError(known||`${home} reported a problem (${code}): ${String(err?.message||'no details').slice(0,160)}`,!poor&&[408,429,500,502,503,504,529].includes(+code));
   }
-  const text=d?.choices?.[0]?.message?.content;
-  if(!text||!text.trim())throw Object.assign(new ChatError('The text model sent back an empty answer. Another model may work better.',true),{empty:true});
+  const text=claude?d?.stop_reason==='refusal'?'':(d?.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''):d?.choices?.[0]?.message?.content;
+  if(!text||!text.trim())throw Object.assign(new ChatError('The text model sent back an empty answer.'+(claude?'':' Another model may work better.'),d?.stop_reason!=='refusal'),{empty:true});
   return text;
 }
 const PAUSES=[1500,4000]; // two more tries before giving up
-async function ask(messages,max,c=cfg,job,temperature=.9){
+async function ask(messages,max,c=K,job,temperature=.9,opts){
   for(let k=0;;k++){
     await inView();
-    try{return await askOnce(messages,max,c,job,temperature)}
+    try{return await askOnce(messages,max,c,job,temperature,opts)}
     catch(e){if(job?.aborted||!e.again||k>=PAUSES.length)throw e;await wait(PAUSES[k]);if(job?.aborted)throw e}
   }
 }
@@ -1157,7 +1692,7 @@ function echoes(text,recent){
 // ---- who talks, and when ----
 const TALK={off:0,quiet:.4,normal:1,lively:1.8};
 let queue=[],busy=false,current=null,night=0,typing='',pauseUntil=0,lastError='',events=[];
-const chatOn=()=>!!cfg.key;
+const chatOn=()=>!!K?.key;
 function resetTalk(){if(typeof g==='object'&&g)g.topic=null;notesAfter=0;queue=[];current?.stop.abort();night++;typing='';events=[]}
 function speaker(skip,text){
   const last=g.log.findLast(l=>l[1]==='chat'&&l[2]!=='You')?.[2];
@@ -1165,7 +1700,7 @@ function speaker(skip,text){
   let x=Math.random()*w.reduce((a,b)=>a+b,0);
   return w.findIndex(v=>v>0&&(x-=v)<=0);
 }
-const NICK={Marisol:'mary|mari|mare|marigold|sol',Devon:'dev|devo',Priya:'pri|pree',Callum:'cal|cally',Ingrid:'ing|inga|ingy|inny',Theo:'theodore|teddy'};
+const NICK={};
 // Letters to change to turn one word into the other; two swapped neighbours count as one.
 function typos(a,b){
   const d=[...Array(a.length+1).keys()].map(i=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;
@@ -1191,6 +1726,10 @@ function partner(){
   return talk.length-1-Math.max(mine,theirs)>5?null:{i,owed:theirs<mine};
 }
 function youSay(text){
+  if(M.family&&(!clean(text)||REAL.test(text))){
+    say(g,clean(text)?'That was not sent, because it looks like a real email address or phone number. Keep those private.':'That was not sent. Let us keep it friendly at this table. If something is really wrong, please talk to a parent or another adult you trust.','note');
+    toEnd=true;save();renderLog();return;
+  }
   const was=partner(),me=cfg.name||BLANK.name;
   talk('You',text);toEnd=true;
   if(chatOn()){
@@ -1199,72 +1738,87 @@ function youSay(text){
     let who=g.players.map((p,i)=>i).filter(i=>i&&hail(text,g.players[i].name)),to=who.length>0;
     if(!to&&/\b(everyone|everybody|all of you|you all|y'all|guys|folks)\b/i.test(text)){g.partner='';while(who.length<3)who.push(speaker(who))}
     else if(!to&&was&&(was.owed||g.asked||Math.random()<(/\?|\byou/i.test(text)?.9:.5))){who=[was.i];to=true}
-    if(!who.length){who=[speaker([])];if(Math.random()<.35)who.push(speaker(who))}
+    if(!who.length)who=[speaker([])];
     g.asked=false;if(to||who.length<3)g.partner=g.players[who[0]].name;
     // Answers to you come before idle chatter. Anyone who still owes you an answer keeps their turn.
-    queue=[...who.map(i=>({i,mine:true,why:to?`${me} just said to you: "${text}" Answer ${me}.`:`${me} just said to the table: "${text}" Answer.`})),...queue.filter(j=>(j.mine||j.keep)&&!who.includes(j.i))].slice(0,7);
+    queue=[...who.map(i=>({i,mine:true,why:to?`${me} just said to you: "${text}" Answer ${me}.`:`${me} just said to the table: "${text}" Answer.`})),...queue.filter(j=>(j.mine||j.keep)&&!who.includes(j.i))].slice(0,14);
     pauseUntil=0;lastError='';
     save();renderLog();pump();
     };
     if(maybeDeal(text))readDeal(text,route);else route();
-  }else say(g,'Nobody can answer until you add an OpenRouter key in Settings.','note');
+  }else say(g,'Nobody can answer without a key file.','note');
   save();renderLog();pump(); // redraws only the talk, so a bet being set stays put
 }
 // ---- conversations that aren't about poker ----
 // Now and then someone starts a topic. Others then carry it on over the next few turns of the game.
-const SUBJECTS=['the best or worst meal they ever had','a trip they still think about','something from their childhood','their first job','what they would do with a free year','a film, show or song they love','family','an ex or a bad date','a small thing that annoys them','something they have been putting off','a neighbor or coworker with a story','what they are looking forward to'];
+let SUBJECTS=[];
 const OFFGAME='Keep it to one to three short, plain sentences. This has nothing to do with poker, so do not mention cards, chips, bets or luck.';
 function startTopic(){
   const i=speaker([]),p=g.players[i],me=cfg.name||BLANK.name,rest=[1,2,3,4,5].filter(k=>k!==i);
   const you=Math.random()<.35,k=you?0:pick(rest),to=k?g.players[k].name:me;
-  const story=k?STORIES.find(x=>x.id===g.players[k].story).story:cfg.about,facts=(k?g.players[k].facts:g.facts).join(' ');
+  const story=k?storyOf(g.players[k]):cfg.about,facts=(k?g.players[k].facts:g.facts).join(' ');
   const deep=drunk(p),used=g.topics||[];
+  const bare=[0,...rest].filter(x=>x!==i&&g.wear.some(w=>w.of===x&&w.at!==x)),mark=bare.length?pick(bare):0,lost=g.wear.filter(w=>w.of===mark&&w.at!==mark).map(w=>w.item).join(' and ');
   // Secrets come out slowly: a few hints first, and a confession only from someone who has hinted before and had a few drinks.
-  const kinds=[['ask',4],['own',3],['subject',2.5],['past',1.5],['hint',!p.told&&g.hand>4?.5+deep*.5:0],['confess',!p.told&&p.hints>=2&&deep>=2?1.2:0]].map(([n,w])=>[n,used.at(-1)===n?w*.3:w]);
+  const kinds=[['ask',4],['own',3],['subject',2.5],['past',M.family&&!bondOf(p.name,k?to:'You')?0:1.5],['tease',bare.length?4:0],['hint',!p.told&&g.hand>4?.5+deep*.5:0],['confess',!p.told&&p.hints>=2&&(deep>=2||M.family&&g.hand>12)?1.2:0]].map(([n,w])=>[n,used.at(-1)===n?w*.3:w]);
   let x=Math.random()*kinds.reduce((s,q)=>s+q[1],0);const kind=kinds.find(q=>q[1]>0&&(x-=q[1])<=0)[0];
   const left=SUBJECTS.filter(s=>!used.includes(s)),subject=pick(left.length?left:SUBJECTS);
   g.topics=[...used,...(kind==='subject'?[subject]:[]),kind].slice(-12);
+  if(kind==='tease'){const who=mark?g.players[mark].name:me;return {i,topic:true,off:true,to:mark,why:`There is a lull in the game. ${T('lostTease',{who,lost})} ${FLIRT(who)}`}}
   const why={
     ask:`Turn to ${to} and ask a specific, curious question about ${to}'s life. What you know: ${story} ${facts}`,
     own:`Bring up something that is going on in your own life, from your story, with a concrete detail. Then ask ${to} what they think, or whether anything like it ever happened to them.`,
     subject:`Start a new conversation by asking ${to} about ${subject}, or by telling them yours.`,
     past:`Remind ${to} of something the two of you did together once, with a concrete detail.`,
     hint:`Say something to ${to} about your life that lets a small hint of your secret show, without saying what it is.`,
-    confess:`You have had enough to drink that you finally admit your secret out loud, a little awkwardly.`}[kind];
+    confess:T('confess')}[kind];
   if(kind==='hint')p.hints++;
   return {i,topic:true,off:true,to:k,confess:kind==='confess',why:`There is a lull in the game. ${why} ${OFFGAME}${kind==='confess'?'':` Use ${to}'s name.`}`};
 }
 // The next voice in a conversation that is already going.
 function carryOn(){
   const t=g.topic,last=seat(g.log.findLast(l=>l[1]==='chat')?.[2]);t.left--;
-  const pair=t.who.filter(i=>i&&i!==last),i=pair.length&&Math.random()<.6?pick(pair):speaker(last>0?[last]:[]);
+  const pair=t.who.filter(i=>i&&i!==last),i=t.next||(pair.length&&Math.random()<.6?pick(pair):speaker(last>0?[last]:[]));delete t.next;
   return {i,off:true,why:`Carry on the conversation you are all having. Answer what was asked if it was meant for you, ask a follow-up question, or add something from your own life. ${OFFGAME}`};
 }
 
 // Looks at what just happened in the game and sometimes has someone remark on it.
+// Someone is all in: every action and every card gets a line.
+function drama(ev){
+  const e=ev.findLast(e=>e[1]==='win')||ev.findLast(e=>e[1]==='board'||/ (folds?|checks?|calls?|bets?|raises?)\b| all in\.$/.test(e[0]));if(!e)return;
+  const t=third(e[0]),own=seat(e[0].split(' ')[0]),inside=[1,2,3,4,5].filter(i=>!g.players[i].folded&&g.players[i].cards.length);
+  const i=own>0&&Math.random()<.65?own:inside.length&&Math.random()<.65?pick(inside):speaker(own>0?[own]:[]);
+  queue=queue.filter(j=>!j.drama);pauseUntil=0;
+  queue.push({i,off:false,drama:true,brief:true,why:`Someone is all in and the whole room is holding its breath. This just happened${i===own?', and it was you':''}: ${t} React to this exact moment with nerves, hope, bravado or needling, without giving away your cards.`});
+}
 function remark(){
   openOffer();joke();
   const ev=events.splice(0);
   const won=ev.filter(e=>e[1]==='win').map(e=>third(e[0]));
   if(won.length)g.recent=[...g.recent,`Hand ${g.hand}: ${won.join(' ')}`].slice(-3);
-  for(const [t,c] of ev)if(/ out of chips\.$/.test(t)||(c==='win'&&+(t.match(/\$(\d+)/)||[])[1]>=600))g.night=[...g.night,third(t)].slice(-8);
+  for(const [t,c] of ev)if(/ out of (chips|gold)\.$/.test(t)||(c==='win'&&+(t.match(/(\d+)/)||[])[1]>=600))g.night=[...g.night,third(t)].slice(-8);
+  if(chatOn()&&TALK[cfg.talk]&&(g.hold||g.result?.big&&won.length))return drama(ev);
   if(!chatOn()||busy||queue.length||Date.now()<pauseUntil)return;
+  if(g.tease&&ev.length&&TALK[cfg.talk]&&Math.random()<.5){
+    const lost=[0,1,2,3,4,5].filter(x=>g.wear.some(w=>w.of===x&&w.at!==x));
+    if(lost.length){const x=pick(lost),who=x?g.players[x].name:cfg.name||BLANK.name;g.tease--;queue.push({i:speaker(x?[x]:[]),off:true,why:`${T('stillShort',{who,lost:g.wear.filter(w=>w.of===x&&w.at!==x).map(w=>w.item).join(' and ')})} ${FLIRT(who)}`});return}
+  }
   const best=ev.map(e=>[e,odds(e)]).sort((a,b)=>b[1]-a[1])[0];
   const calm=best&&best[1]<.7,level=TALK[cfg.talk];
   if(calm&&level){
     if(g.topic?.left>0){if(Math.random()<.4*Math.min(level,1.5)){queue.push(carryOn());return}}
     else if(ev.some(e=>e[1]==='head')&&Math.random()<.55*level||Math.random()<.03*level){queue.push(startTopic());return}
   }
-  const deal=best?.[0][1]==='sale'&&level>0; // clothing changing hands always gets a comment
+  const deal=best?.[0][1]==='sale'&&level>0; // something changing hands always gets a comment
   if(!best||!deal&&Math.random()>=best[1]*level*(g.topic?.left>0&&calm?.5:1))return;
   const text=best[0][0],own=seat(text.split(' ')[0]);
   // usually whoever made the move talks about it; otherwise someone else at the table does
-  if(own>0&&Math.random()<.65)queue.push({i:own,more:true,brief:!deal,why:`This just happened, and it was you: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it without giving your cards away.'}`});
-  else queue.push({i:speaker(own>0?[own]:[]),more:true,brief:!deal,why:`This just happened: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it, or carry on the talk.'}`});
+  if(own>0&&Math.random()<.65)queue.push({i:own,brief:!deal,why:`This just happened, and it was you: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it without giving your cards away.'}`});
+  else queue.push({i:speaker(own>0?[own]:[]),brief:!deal,why:`This just happened: ${third(text)} ${deal?FLIRT('the person you are talking to'):'Say something about it, or carry on the talk.'}`});
 }
 // How likely each kind of moment is to draw a comment at the normal setting.
 function odds([t,c]){
-  return / out of chips\.$/.test(t)?1:c==='sale'?.96:/ all in\.$/.test(t)?.95:c==='win'?.7:c==='raise'?.4:/ folds?\.$/.test(t)?.16:/ calls? \$/.test(t)?.16:/another|tops up/.test(t)?.3:c==='board'?.12:c==='head'?.12:/ checks?\.$/.test(t)?.04:0;
+  return / out of (chips|gold)\.$/.test(t)?1:c==='sale'?.96:/ all in\.$/.test(t)?.95:c==='win'?.7:c==='raise'?.4:/ folds?\.$/.test(t)?.16:/ calls? \$?\d/.test(t)?.16:/another|tops up|refills|lights/.test(t)?.3:c==='board'?.12:c==='head'?.12:/ checks?\.$/.test(t)?.04:0;
 }
 // Shown when someone you spoke to has nothing usable to say, so they still react.
 const shrug=()=>`*${pick(['shrugs at','looks thoughtfully at','smiles quietly at','raises an eyebrow at'])} ${cfg.name||BLANK.name}*`;
@@ -1276,8 +1830,8 @@ let notesAfter=0;
 const factsOf=name=>name===(cfg.name||BLANK.name)?g.facts:g.players[seat(name)]?.facts;
 function notesPrompt(){
   const me=cfg.name||BLANK.name,who=w=>w==='You'?me:w,older=g.log.filter(l=>l[1]==='chat').slice(0,-g.unread.length||undefined).slice(-4);
-  return [{role:'system',content:`You keep the character notes for an ongoing story about friends playing poker. You are given the notes so far and some new talk. List only big, lasting reveals about a person: a marriage, breakup or romance, a new or lost job, something important from their past, a serious confession, a real change in how two people stand with each other. Ignore poker, cards, clothes being sold or won, bluffs, winning and losing, jokes, teasing, sarcasm, compliments, moods, drinks, small talk, and anything already in the notes. Usually there is nothing to add.\n\nAnswer with one line per reveal, at most two, written as Name: one short factual sentence of at most 20 words. The names are ${[...g.players.slice(1).map(p=>p.name),me].join(', ')}. If there is nothing big, answer only NONE.`},
-    {role:'user',content:`Notes so far:\n${g.players.slice(1).map(p=>`${p.name}: ${STORIES.find(x=>x.id===p.story).story}${tie(p.name)?` ${me} describes them as: ${tie(p.name)}.`:''} ${p.facts.join(' ')}`).join('\n')}\n${me}: ${cfg.about} ${g.facts.join(' ')}\n\n${older.length?`Earlier talk, for context only:\n${older.map(l=>`${who(l[2])}: ${l[0]}`).join('\n')}\n\n`:''}New talk:\n${g.unread.map(([w,t])=>`${who(w)}: ${t}`).join('\n')}`}];
+  return [{role:'system',content:T('notesSys',{names:[...g.players.slice(1).map(p=>p.name),me].join(', ')})},
+    {role:'user',content:`Notes so far:\n${g.players.slice(1).map(p=>`${p.name}: ${storyOf(p)} ${p.facts.join(' ')}`).join('\n')}\n${me}: ${cfg.about} ${g.facts.join(' ')}\n\n${older.length?`Earlier talk, for context only:\n${older.map(l=>`${who(l[2])}: ${l[0]}`).join('\n')}\n\n`:''}New talk:\n${g.unread.map(([w,t])=>`${who(w)}: ${t}`).join('\n')}`}];
 }
 const wordset=t=>new Set(t.toLowerCase().match(/[a-z0-9']{4,}/g)||[]);
 function sameFact(a,b){const x=wordset(a),y=wordset(b),n=[...x].filter(w=>y.has(w)).length;return n>=.6*Math.min(x.size,y.size)&&n>0}
@@ -1287,8 +1841,8 @@ function readNotes(answer){
     const m=line.match(/^[\s*\-•\d.)]*([^:*]{1,30})\**\s*:\**\s*(.+)$/),name=m&&names.find(n=>n.toLowerCase()===m[1].trim().toLowerCase());
     if(!name)continue;
     const fact=m[2].replace(/\*/g,'').trim();
-    if(fact.length<8||fact.length>200||/^(none|nothing|no )/i.test(fact))continue;
-    const story=name===me?cfg.about:STORIES.find(x=>x.id===g.players[seat(name)].story).story;
+    if(M.family&&(!clean(fact)||REAL.test(fact))||fact.length<8||fact.length>200||/^(none|nothing|no )/i.test(fact))continue;
+    const story=name===me?cfg.about:storyOf(g.players[seat(name)]);
     if([...factsOf(name),...out.filter(o=>o[0]===name).map(o=>o[1]),story].some(f=>sameFact(f,fact)))continue;
     out.push([name,/[.!?]$/.test(fact)?fact:fact+'.']);
   }
@@ -1296,8 +1850,11 @@ function readNotes(answer){
 }
 async function takeNotes(signal){
   const n=g.unread.length,mine=night;if(!n)return;
-  const found=readNotes(await ask(notesPrompt(),150,cfg,signal,.2));
+  const talk=g.unread.map(([w,t])=>`${w==='You'?cfg.name||BLANK.name:w}: ${t}`).join('\n');
+  const found=readNotes(await ask(notesPrompt(),150,K,signal,.2));
+  let changed=[];try{changed=readBonds(await ask(bondPrompt(talk),120,K,signal,.2))}catch(e){} // facts still count if this fails
   if(mine!==night||signal?.aborted)return;
+  changed.forEach(applyBond);
   g.unread=g.unread.slice(n);
   for(const [name,fact] of found){
     const f=factsOf(name);f.push(fact);if(f.length>MAXFACTS)f.shift();
@@ -1321,24 +1878,21 @@ async function pump(){
     const recent=g.log.filter(l=>l[1]==='chat').slice(-16).map(l=>l[0]);
     let text='';
     for(let k=0;k<2;k++){
-      text=tidy(await ask(messages,300,cfg,job.stop.signal),p.name);
-      const long=job.brief&&count(text)>LIMIT.hand,same=!text||echoes(text,recent);
-      if(!long&&!same){text=trimTo(text,job.mine?LIMIT.you:LIMIT.chat);break}
+      text=tidy(await ask(messages,300,K,job.stop.signal),p.name);
+      const long=job.brief&&count(text)>LIMIT.hand,same=!text||M.family&&!clean(text)||echoes(text,recent);
+      if(!long&&!same){text=trimTo(text,job.mine||job.long?LIMIT.you:LIMIT.chat);break}
       if(k&&!same&&(text=trimTo(text,LIMIT.hand,true)))break;
       if(k)text=job.mine?shrug():''; // a repeated idle remark is better left unsaid
-      if(!k)messages.push({role:'assistant',content:text||'…'},{role:'user',content:long?'Far too long and wordy. Say it again the way a friend would mutter it over their cards, in under ten plain words.':'That repeats something already said. Say something different, in your own words.'});
+      if(!k)messages.push({role:'assistant',content:M.family&&!clean(text)?'…':text||'…'},{role:'user',content:long?'Far too long and wordy. Say it again the way a friend would mutter it over their cards, in under ten plain words.':'That repeats something already said. Say something different, in your own words.'});
     }
     if(mine===night&&text&&!job.stop.signal.aborted){
       talk(p.name,text);lastError='';
       if(job.confess)p.told=true;
       if(job.topic){
-        g.topic={left:2+rnd(3),who:[job.i,job.to]};
+        g.topic={left:2+rnd(3),who:[job.i,job.to],...(job.to?{next:job.to}:{})}; // they answer at the next action
         if(!job.to){g.partner=p.name;g.asked=true} // your next message goes to whoever asked you
-        else if(!queue.length)queue.push({i:job.to,off:true,deep:1,why:`${p.name} just said to you: "${text}" Answer ${p.name} properly. ${OFFGAME}`});
       }
-      // someone spoken to by name usually answers; otherwise another person now and then joins in
-      const named=g.players.findIndex((o,i)=>i&&i!==job.i&&new RegExp('\\b'+o.name+'\\b').test(text)),deep=job.deep||0;
-      if(!queue.length&&deep<2&&Math.random()<(named>0?.7:job.more?.3:0)*TALK[cfg.talk])queue.push({i:named>0?named:speaker([job.i]),deep:deep+1,off:job.off,brief:!job.off||job.brief,why:`${p.name} just said${named>0?' to you':''}: "${text}" Respond to ${p.name}.`});
+      if(job.idea){cfg.ideas=[...(cfg.ideas||[]),text.slice(0,140)].slice(-5);saveCfg()}
     }
   }catch(e){
     if(mine===night&&!job.stop.signal.aborted){
@@ -1355,38 +1909,44 @@ async function pump(){
   if(mine===night){save();renderLog()}
   showTyping();pump();
 }
-function showTyping(){$('typing').textContent=typing?typing+' is typing…':''}
+function showTyping(){$('typing').textContent=typing?typing+(M.family?' is about to speak…':' is typing…'):''}
 
 // ---- settings screen ----
 function openSettings(first){
   const f=$('settings');f.hidden=false;$('app').inert=true;
-  f.key.value=cfg.key;f.model.value=cfg.model;f.talk.value=cfg.talk;f.pname.value=cfg.name;f.about.value=cfg.about;f.clothes.value=cfg.clothes;f.under.value=cfg.under;
-  $('setnote').textContent='';$('setgo').textContent=first?'Start playing':'Back to the table';f.scrollTop=0;
+  f.romance.value=cfg.romance||'women';f.talk.value=cfg.talk;f.pname.value=cfg.name;f.about.value=cfg.about;f.clothes.value=cfg.clothes;f.under.value=cfg.under;
+  $('setnote').textContent='';$('setgo').textContent=first?'Start playing':'Back to the table';f.scrollTop=0;$('togames').hidden=!g;
 }
-function readForm(){const f=$('settings');return {key:f.key.value.trim(),model:f.model.value.trim()||MODEL,talk:f.talk.value,name:f.pname.value.trim()||BLANK.name,about:f.about.value.trim(),clothes:f.clothes.value.trim(),under:f.under.value.trim()}}
+function readForm(){const f=$('settings');return {romance:f.romance.value,talk:f.talk.value,name:f.pname.value.trim()||BLANK.name,about:f.about.value.trim(),clothes:f.clothes.value.trim(),under:f.under.value.trim()}}
 $('settings').onsubmit=e=>{
   e.preventDefault();
-  if(underage($('settings').about.value)){$('setnote').textContent='Your character has to be an adult.';toGames=false;return}
-  cfg={...cfg,...readForm()};
-  if(!g.wear.some(w=>!w.of&&w.at))g.wear=[...g.wear.filter(w=>w.of),...dress(g,0)];
+  const form=readForm(),said=[form.name,form.about,form.clothes].join(' . '),wrong=M.family?!clean(said)?'Please keep your character friendly for a family game.':REAL.test(said)?'Please leave out real phone numbers and email addresses.':!form.clothes?'Name at least one thing you carry.':'':underage(form.about)?'Your character has to be an adult.':'';
+  if(wrong){$('setnote').textContent=wrong;toGames=false;return}
+  if(form.about!==cfg.about)delete cfg.people,delete cfg.age; // rewritten by hand, so the old facts may be wrong
+  cfg={...cfg,...form};
+  if(g&&!g.wear.some(w=>!w.of&&w.at))g.wear=[...g.wear.filter(w=>w.of),...dress(g,0)];
   pauseUntil=0;lastError='';
-  if(!saveCfg()){if(!$('settings').dataset.warned){$('settings').dataset.warned=1;$('setnote').textContent='This browser will not let the page save, so your key and game will be gone when you close it. Tap again to play anyway.';return}}
+  if(!saveCfg()){if(!$('settings').dataset.warned){$('settings').dataset.warned=1;$('setnote').textContent='This browser will not let the page save, so your game will be gone when you close it. Tap again to play anyway.';return}}
   $('settings').hidden=true;$('app').inert=false;
+  if(!g){newParty();return}
   if(toGames){toGames=false;openGames()}
+  else renderLog();
 };
 let toGames=false;
 $('togames').onclick=()=>{toGames=true;$('settings').requestSubmit()};
 $('settest').onclick=async()=>{
-  const c=readForm(),n=$('setnote');
-  if(!c.key){n.textContent='Enter your key first.';return}
+  const n=$('setnote');
   n.textContent='Testing…';$('settest').disabled=true;
-  try{await ask([{role:'user',content:'Say hello in three words.'}],250,c);n.textContent='It works. The model answered.'}
+  try{await ask([{role:'user',content:'Say hello in three words.'}],60);n.textContent='It works. The model answered.'}
   catch(e){n.textContent=e instanceof ChatError?e.message:'The test failed.'}
   $('settest').disabled=false;
 };
-$('showkey').onchange=e=>{$('settings').key.type=e.target.checked?'text':'password'};
-$('forget').onclick=()=>{$('settings').key.value='';cfg.key='';queue=[];saveCfg();$('setnote').textContent='The key has been removed from this phone.'};
-$('setmodel').onclick=()=>{$('settings').model.value=MODEL};
+$('invent').onclick=async()=>{
+  const b=$('invent'),n=$('setnote'),f=$('settings');b.disabled=$('setgo').disabled=true;n.textContent='Thinking of someone new…';
+  try{await newHero();f.pname.value=cfg.name;f.about.value=cfg.about;f.clothes.value=cfg.clothes;n.textContent=g?.wear.some(w=>!w.of&&w.at)?'Your new things count from the next game, since one of your old ones has been sold.':''}
+  catch(e){n.textContent=e instanceof ChatError?e.message:'That did not work. Try again.'}
+  b.disabled=$('setgo').disabled=false;
+};
 $('gear').onclick=()=>openSettings(false);
 $('say').onsubmit=e=>{e.preventDefault();const t=$('line').value.trim();if(!t)return;$('line').value='';youSay(t)};
 // ---- description card: only what you could see or would know ----
@@ -1396,15 +1956,23 @@ function openCard(i){
   shown=you?'':p.name;f.style.setProperty('--who',COLOR[p.name]);
   $('cname').textContent=you?cfg.name||BLANK.name:p.name;$('cwears').textContent=(t=>t[0].toUpperCase()+t.slice(1)+'.')(outfit(g,i));
   const has=g.wear.filter(w=>w.at===i&&w.of!==i),gone=g.wear.filter(w=>w.of===i&&w.at!==i);
-  $('cheld').hidden=!has.length;$('cheldlist').replaceChildren(...has.map(w=>wearRow(w,`${owner(w)} ${w.item}, a $${w.value} chip`)));
+  $('cheld').hidden=!has.length;$('cheldlist').replaceChildren(...has.map(w=>wearRow(w,`${owner(w)} ${w.item}, worth $${w.value}`)));
   $('csold').hidden=!gone.length;$('csoldlist').replaceChildren(...gone.map(w=>wearRow(w,`${w.item}, now with ${w.at?g.players[w.at].name:'you'}`)));
-  $('clook').hidden=$('ctierow').hidden=you;
+  $('clook').hidden=$('ctierow').hidden=you;$('cstats').textContent='';
+  // a treasure is shown with its tale
+  if(M.family){const mine=worn(g,i),tale=w=>you?cfg.tales?.[w.item]?.[1]:CAST.find(x=>x.name===p.name).items.find(x=>x.item===w.item)?.tale;if(mine.length)$('cwears').replaceChildren(...mine.map(w=>el('div','',w.item[0].toUpperCase()+w.item.slice(1)+(tale(w)?': '+tale(w):''))))}
   if(you){$('cbasic').textContent='You';$('cstory').textContent=cfg.about||'Nothing yet. You can describe yourself in Settings.'}
   else{
-    const c=CAST.find(x=>x.name===p.name),st=STORIES.find(x=>x.id===p.story);
-    $('cbasic').textContent=`${c.gender[0].toUpperCase()+c.gender.slice(1)}, ${c.age}`;
-    $('clooks').textContent=c.looks;$('cstory').textContent=st.story;$('ctie').value=tie(p.name);
+    const c=CAST.find(x=>x.name===p.name);
+    const t=who(c);$('cbasic').textContent=(c.byname?c.byname[0].toUpperCase()+c.byname.slice(1)+'. ':'')+t[0].toUpperCase()+t.slice(1);if(c.stats)$('cstats').textContent=STATS.map(x=>`${x} ${c.stats[x]}`).join(' · ');
+    $('clooks').textContent=c.looks;$('cstory').textContent=storyOf(p);
   }
+  const mine=g.bonds.filter(r=>[r.a,r.b].includes('You'));
+  const lines=you?mine.map(r=>between(r,'You',r.a==='You'?r.b:r.a))
+    :[between(bondOf('You',p.name),'You',p.name),...g.bonds.filter(r=>[r.a,r.b].includes(p.name)&&![r.a,r.b].includes('You')).map(bystander)];
+  $('cbondhead').textContent=you?'Your ties':'Between people';
+  $('cbondlist').replaceChildren(...lines.filter(Boolean).map(t=>el('div','',t)));$('cbond').hidden=!lines.some(Boolean);
+  $('ctie').value='';$('ctienote').textContent=T('tieNote');
   showFacts(you?g.facts:p.facts);
   f.hidden=false;$('app').inert=true;$('cdone').focus({preventScroll:true});
 }
@@ -1418,7 +1986,12 @@ function showFacts(list){
 }
 function closeCard(){
   if($('card').hidden)return;
-  if(shown){cfg.ties={...cfg.ties,[shown]:$('ctie').value.trim()};saveCfg()}
+  const typed=$('ctie').value.trim();
+  if(shown&&typed){
+    if(badTie(typed)){$('ctienote').textContent=T('badTie');return}
+    let r=bondOf('You',shown);if(!r)g.bonds.push(r={a:'You',b:shown,kind:'typed'});
+    r.now=`To ${cfg.name||BLANK.name}, ${shown} is: ${typed}.`;save();
+  }
   $('card').hidden=true;$('app').inert=false;
 }
 // The seats are redrawn on every move, so look up what is under the finger instead of trusting the tapped element.
@@ -1427,33 +2000,42 @@ $('card').onclick=e=>{if(e.target===$('card'))closeCard()};
 $('card').onsubmit=e=>{e.preventDefault();closeCard()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeCard();closeGames()}});
 // ---- save files, and starting new games ----
-const APP='living-room-poker',FORMAT=1;
+const FORMAT=1;let APP='';
 const PERSON=['name','skill','risk','story','face','chatty','tolerance','someone','facts','hints','told'];
 const person=p=>Object.fromEntries(PERSON.map(k=>[k,p[k]]));
 // Everything needed to carry on. Settings such as the API key and model stay out.
 function saveFile(){
   return {app:APP,format:FORMAT,saved:new Date().toISOString(),
-    player:{name:cfg.name,about:cfg.about,ties:cfg.ties||{},clothes:cfg.clothes,under:cfg.under,facts:g.facts},characters:g.players.slice(1).map(person),game:g};
+    player:{name:cfg.name,about:cfg.about,ties:cfg.ties||{},clothes:cfg.clothes,under:cfg.under,...(M.family?{tales:cfg.tales,people:cfg.people,age:cfg.age}:{}),facts:g.facts},characters:g.players.slice(1).map(person),game:g};
 }
 // Reads a save file into fresh objects, keeping only known fields with sensible values. Throws a readable message if it can't.
 function readSave(text){
+  const now=g.players.slice(1).map(p=>p.name);
+  try{return parseSave(text)}finally{if(M.family)adopt(g.defs,now)} // reading a file needs its people for a moment
+}
+function parseSave(text){
   const bad=m=>{throw new Error(m||'This file is not a saved game from here.')};
   let d;try{d=JSON.parse(text)}catch(e){bad()}
+  if(/^living-room-poker(-family)?$/.test(d?.app)&&d.app!==APP)bad('That game was saved in a different kind of game, so it can\'t be opened here.');
   if(!d||d.app!==APP||!Array.isArray(d.characters))bad();
+  if(M.family&&!adopt(d.game?.defs,d.characters.map(c=>c?.name)))bad('The characters in this file could not be read.');
   if(!(d.format<=FORMAT))bad('This file was made by a newer version of the game. Reload the page and try again.');
   const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
-  const facts=v=>(Array.isArray(v)?v:[]).map(t=>str(t,200)).filter(Boolean).slice(-MAXFACTS);
+  const facts=v=>(Array.isArray(v)?v:[]).map(t=>str(t,200)).filter(t=>t&&(!M.family||clean(t))).slice(-MAXFACTS);
   const skills=['beginner','intermediate','advanced'];
   const chars=d.characters.map(c=>({name:c?.name,skill:skills.includes(c?.skill)?c.skill:pick(skills),risk:int(c?.risk,0,4)?c.risk:2,
     story:STORIES.some(s=>s.id===c?.story)?c.story:undefined,face:Object.hasOwn(FACES,c?.face)?c.face:undefined,
     chatty:int(c?.chatty,0,2)?c.chatty:undefined,tolerance:int(c?.tolerance,0,2)?c.tolerance:undefined,someone:NAMES.includes(c?.someone)?c.someone:undefined,facts:facts(c?.facts),hints:int(c?.hints,0,99)?c.hints:0,...(c?.told?{told:true}:{})}));
   const names=chars.map(c=>c.name);
-  if(chars.length!==5||new Set(names).size!==5||!names.every(n=>NAMES.includes(n)))bad();
+  const gone=names.filter(n=>typeof n==='string'&&!NAMES.includes(n));
+  if(!M.family&&gone.length&&d.game?.defs)restorePeople({players:[null,...chars],defs:d.game.defs});
+  if(chars.length!==5||new Set(names).size!==5)bad();
+  if(!names.every(n=>NAMES.includes(n)))bad('This file has characters who are not in this game.');
   chars.forEach(c=>{if(!names.includes(c.someone)||c.someone===c.name)c.someone=undefined});
-  const P=d.player||{},player={name:str(P.name,30).trim()||BLANK.name,about:underage(str(P.about,500))?BLANK.about:str(P.about,500),facts:facts(P.facts),
-    clothes:typeof P.clothes==='string'?str(P.clothes,300):BLANK.clothes,under:typeof P.under==='string'?str(P.under,40):BLANK.under,
+  const P=d.player||{},player={name:str(P.name,30).trim()||BLANK.name,about:(M.family?!clean(str(P.about,900)):underage(str(P.about,900)))?BLANK.about:str(P.about,900),facts:facts(P.facts),
+    clothes:typeof P.clothes==='string'?str(P.clothes,300):BLANK.clothes,under:typeof P.under==='string'?str(P.under,40):BLANK.under,...(M.family?{tales:Object.fromEntries(Object.entries(P.tales||{}).slice(0,8).map(([k,v])=>[str(k,40),[['minor','standard','major'].includes(v?.[0])?v[0]:'standard',str(v?.[1],200)]])),people:str(P.people,40),age:+P.age||undefined}:{}),
     ties:Object.fromEntries(NAMES.map(n=>[n,str(P.ties?.[n],80)]).filter(x=>x[1]))};
-  return {saved:new Date(d.saved),chars,player,game:readGame(d.game,chars,player,int,str)};
+  return {saved:new Date(d.saved),chars,defs:d.game?.defs,player,bonds:cleanBonds(d.game?.bonds,names),game:readGame(d.game,chars,player,int,str)};
 }
 // The table itself. Returns null if it can't be continued; the characters can still be used.
 function readGame(G,chars,player,int,str){
@@ -1469,15 +2051,19 @@ function readGame(G,chars,player,int,str){
       result:G.result?{show:!!G.result.show}:null,facts:player.facts,partner:NAMES.includes(G.partner)?G.partner:'',
       night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
       unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],700)]),
-      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])])};
+      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])]).filter(l=>l[1]!=='pic')};
     if(G.short)g.short=true;
+    if(Array.isArray(G.sold))g.sold=G.sold.filter(i=>Number.isInteger(i)&&i>=0&&i<6).slice(0,6);
+    if(G.hold)g.hold=true;
+    if(G.bonds)g.bonds=cleanBonds(G.bonds,chars.map(c=>c.name));
+    colorize(chars.map(c=>c.name));
     if(int(G.sb,0,5))g.sb=G.sb;if(int(G.bb,0,5))g.bb=G.bb;
     if(Array.isArray(G.wear)&&G.wear.length){
       need(G.wear.length<=60);
       g.wear=G.wear.map(w=>{
         need(int(w.of,0,5)&&int(w.at,0,5)&&int(w.value,0,M)&&(w.of===w.at?!w.value&&!w.pot:w.value>0)&&str(w.item,40)&&!(w.last&&w.of));
-        const c=w.of&&CAST.find(c=>c.name===players[w.of].name).clothes.find(x=>x[0]===w.item);need(!w.of||c); // only listed clothing for computer characters
-        return {of:w.of,at:w.at,item:str(w.item,40),worth:c?c[1]:worthOf(w.item),last:!!w.last,value:w.value,pot:!!w.pot,...(int(w.wait,0,M)?{wait:w.wait}:{})};
+        const c=w.of&&CAST.find(c=>c.name===players[w.of].name).clothes.find(x=>x[0]===w.item);need(!w.of||c); // only listed pieces for computer characters
+        return {of:w.of,at:w.at,item:str(w.item,40),worth:c?c[1]:worthOf(w.item),last:!!w.last,value:w.value,pot:!!w.pot,...(int(w.wait,0,M)?{wait:w.wait}:{}),...(w.off&&w.of===w.at?{off:true}:{})};
       });
       need(new Set(g.wear.map(w=>w.of+w.item)).size===g.wear.length||g.wear.filter(w=>w.of).length===new Set(g.wear.filter(w=>w.of).map(w=>w.of+w.item)).size);
       need(players.every((p,i)=>cashOf(g,i)>=0)&&(g.street!=='idle'||!g.wear.some(w=>w.pot)));
@@ -1490,14 +2076,18 @@ function readGame(G,chars,player,int,str){
   }catch(e){return null}
 }
 // Fresh chips. With a list of characters, those five come back with their traits and history.
-function fresh(chars,facts,unread,kept){
+function fresh(chars,facts,unread,kept,bonds){
   toEnd=true;resetTalk();clearTimeout(timer);
   const next=newGame();
   if(chars)chars.forEach((c,k)=>Object.assign(next.players[k+1],structuredClone(c)));
-  g=next;dressAll(g,kept);if(facts)g.facts=[...facts];if(unread)g.unread=unread;deal(g);
-  say(g,`Tonight: ${g.players.slice(1).map(p=>p.name).join(', ')}, and you. Everyone starts with $1,000.`,'note');step();
+  g=next;if(bonds?.length)g.bonds=cleanBonds(bonds,g.players.slice(1).map(p=>p.name));dressAll(g,kept);if(facts)g.facts=[...facts];if(unread)g.unread=unread;deal(g);
+  say(g,`Tonight: ${g.players.slice(1).map(p=>p.name).join(', ')}, and you. ${T('tonight')}`,'note');step();
 }
 let opened=null;
+function download(text,name){
+  const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
 const gamesNote=t=>{$('gnote').textContent=t};
 async function openGames(){
   $('games').hidden=false;$('app').inert=true;$('gopened').hidden=true;opened=null;gamesNote('');
@@ -1511,11 +2101,9 @@ async function openGames(){
 }
 function closeGames(){if($('games').hidden)return;$('games').hidden=true;$('app').inert=false}
 $('gsave').onclick=()=>{
-  const a=el('a'),d=new Date(),two=n=>String(n).padStart(2,'0');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(saveFile())],{type:'application/json'}));
-  a.download=`poker-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.json`;
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-  gamesNote(`Saving ${a.download}. Look in your phone's Downloads.`);
+  const d=new Date(),two=n=>String(n).padStart(2,'0'),name=`poker-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.json`;
+  download(JSON.stringify(saveFile()),name);
+  gamesNote(`Saving ${name}. Look in your phone's Downloads.`);
 };
 $('gopen').onclick=()=>$('gfile').click();
 $('gfile').onchange=async e=>{
@@ -1529,24 +2117,166 @@ $('gfile').onchange=async e=>{
     $('gcontinue').hidden=!opened.game;$('gopened').hidden=false;gamesNote('');$('gopened').scrollIntoView({block:'nearest'});
   }catch(err){gamesNote(err.message)}
 };
-function usePlayer(p){cfg={...cfg,name:p.name,about:p.about,ties:p.ties,clothes:p.clothes,under:p.under};saveCfg()}
-$('gcontinue').onclick=()=>{usePlayer(opened.player);resetTalk();clearTimeout(timer);g=opened.game;deal(g);toEnd=true;closeGames();step()};
-$('greuse').onclick=()=>{usePlayer(opened.player);closeGames();fresh(opened.chars,opened.player.facts,opened.game?.unread,souvenirs(opened.game))};
+function usePlayer(p){cfg={...cfg,name:p.name,about:p.about,ties:p.ties,clothes:p.clothes,under:p.under,...(M.family?{tales:p.tales,people:p.people,age:p.age}:{})};saveCfg()}
+const seatOpened=()=>{usePlayer(opened.player);if(M.family)adopt(opened.defs,opened.chars.map(c=>c.name))};
+$('gcontinue').onclick=()=>{seatOpened();resetTalk();clearTimeout(timer);g=opened.game;deal(g);toEnd=true;closeGames();step()};
+$('greuse').onclick=()=>{seatOpened();closeGames();fresh(opened.chars,opened.player.facts,opened.game?.unread,souvenirs(opened.game),opened.bonds)};
 // Starting over throws the current table away, so these ask for a second tap.
 function twice(id,run){
   const b=$(id),label=b.textContent;let t;
   b.onclick=()=>{if(b.dataset.armed){clearTimeout(t);delete b.dataset.armed;b.textContent=label;run();return}
     b.dataset.armed=1;b.textContent='Tap again to end this game';t=setTimeout(()=>{delete b.dataset.armed;b.textContent=label},4000)};
 }
-twice('gsame',()=>{closeGames();fresh(g.players.slice(1).map(person),g.facts,g.unread,souvenirs(g))});
-twice('gnew',()=>{closeGames();fresh(null,g.facts)});
+twice('gsame',()=>{closeGames();fresh(g.players.slice(1).map(person),g.facts,g.unread,souvenirs(g),g.bonds)});
+twice('gnew',()=>{closeGames();if(M.family)newParty(g.facts);else fresh(null,g.facts)});
 $('games').onsubmit=e=>{e.preventDefault();closeGames()};
 addEventListener('resize',()=>{const l=$('log');l.scrollTop=l.scrollHeight});
 
-// ---- start ----
-const known=loadCfg();
-g=load();
-if(g){const nerves=shuffle([0,1,2,3,4]);g.players.forEach((q,i)=>{if(i&&q.risk==null)q.risk=nerves[i-1]});deal(g);step()}else fresh();
-if(!known)openSettings(true);
+// ---- the key file ----
+// Nobody plays without one. It holds the API key and the mode, encrypted with a password. The encrypted copy stays in this
+// browser; the password is asked for each time and the unlocked key is only ever in memory.
+const KEYAPP='living-room-poker-key',KEYFILE='lrp-keyfile',ROUNDS=600000;
+const b64=u=>{let s='';for(const x of new Uint8Array(u))s+=String.fromCharCode(x);return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// Capitals and extra spaces don't matter, so a password can be told out loud.
+const spoken=p=>p.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+async function lockKey(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(spoken(pass)),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function lockUp(payload,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await lockKey(pass,salt,ROUNDS),new TextEncoder().encode(JSON.stringify(payload)));
+  return JSON.stringify({app:KEYAPP,v:1,iter:ROUNDS,salt:b64(salt),iv:b64(iv),data:b64(data)});
+}
+function readKeyFile(t){
+  let d;try{d=JSON.parse(t)}catch(e){}
+  if(!d||d.app!==KEYAPP||typeof d.data!=='string')throw new Error('That is not a key file for this game.');
+  if(d.v!==1||!(d.iter>=1e5&&d.iter<=5e6))throw new Error('This key file was made by a newer version of the game. Reload the page and try again.');
+  return d;
+}
+async function openKeyFile(t,pass){
+  const d=readKeyFile(t);let plain;
+  try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.iv)},await lockKey(pass,unb64(d.salt),d.iter),unb64(d.data))}
+  catch(e){throw new Error('That password does not open this key file.')}
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+// A mode from outside this page. Whatever it says, it gets the checks of a mode for adults.
+function readPack(p){
+  const bad=()=>{throw new Error('That is not a mode file for this game.')},obj=x=>x&&typeof x==='object'&&!Array.isArray(x),list=x=>Array.isArray(x)&&x.length&&x.every(t=>typeof t==='string');
+  if(!obj(p)||p.format!==1||p.mode==='family'||!obj(p.t)||!obj(p.kinds)||!obj(p.blank)||!obj(p.labels)||!obj(p.characters)||![p.twists,p.styles,p.tasks,p.subjects,p.pours].every(list))bad();
+  if(Object.keys(FAMILY_MODE.t).some(k=>typeof p.t[k]!=='string'))bad();
+  if(!Object.values(p.kinds).every(k=>obj(k)&&typeof k.a==='string'))bad();
+  new RegExp(p.trim);
+  return {...p,family:false};
+}
+// Sets up the page for the mode in the key file.
+function useMode(p){
+  const family=p.mode==='family';
+  const mode=family?{...FAMILY_MODE,family:true}:readPack(p.pack);
+  if(typeof p.key!=='string'||!p.key)throw new Error('This key file has no key in it. Make a new one.');
+  M=mode;K=family?{provider:'anthropic',key:p.key,model:M.model}:{provider:'openrouter',key:p.key,model:p.model||M.model};
+  WORDS=(M.words||[]).map(([a,b])=>[new RegExp(a,'gi'),b]);
+  KINDS=M.kinds;TWISTS=M.twists;STYLES=M.styles;TASKS=M.tasks;SUBJECTS=M.subjects;TRIMMING=new RegExp(M.trim||'(?!)','i');BLANK=M.blank;
+  [KEY,SETKEY,APP]=family?['lrp-family-1','lrp-family-settings','living-room-poker-family']:['lrp-test-1','lrp-settings','living-room-poker'];
+  cfg={...BLANK};
+  document.title=M.title;document.body.classList.toggle('family',family);
+  $('settitle').textContent=M.title;$('setlead').textContent=M.lead;$('aboutnote').textContent=M.labels.about;$('clotheslabel').textContent=M.labels.clothes;
+  $('underrow').hidden=$('romancerow').hidden=!M.layers;$('underlabel').textContent=M.labels.under||'';$('romancelabel').textContent=M.labels.romance||'';
+  $('invent').hidden=!family;$('cwearhead').textContent=T('Wearing');$('gfresh').textContent=T('fresh');
+}
+async function start(p){
+  useMode(p);
+  const known=loadCfg();
+  if(!M.family&&('key' in cfg||'image' in cfg)){for(const k of ['key','model','image'])delete cfg[k];saveCfg()} // the key used to be kept here unlocked
+  if(!M.family)loadCast(M.characters);
+  $('lock').hidden=true;$('app').hidden=false;$('app').inert=false;
+  g=load();
+  if(g&&!restorePeople(g))g=null;
+  if(g){const nerves=shuffle([0,1,2,3,4]);g.players.forEach((q,i)=>{if(i&&q.risk==null)q.risk=nerves[i-1]});deal(g);step()}
+  else if(!M.family)fresh();
+  else if(known){await newParty();return}
+  for(const t of castProblems)say(g,t,'note');
+  if(castProblems.length){save();renderLog()}
+  if(known)return;
+  if(M.family){waiting('Working out who you are…');try{await newHero()}catch(e){if(!(e instanceof ChatError))console.error(e)}waiting('')}
+  openSettings(true);
+}
+
+// -- lock screen --
+let keyText='';
+const lockNote=t=>{$('locknote').textContent=t};
+function showLock(){
+  try{keyText=localStorage.getItem(KEYFILE)||''}catch(e){}
+  $('app').hidden=true;$('lock').hidden=false;lockView('');
+}
+function lockView(note){
+  $('haskey').hidden=!keyText;$('nokey').hidden=!!keyText;$('maker').hidden=true;$('opener').hidden=false;lockNote(note);
+  if(keyText)$('pass').focus({preventScroll:true});
+}
+$('pickkey').onclick=$('otherkey').onclick=()=>$('keyinput').click();
+$('keyinput').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>2e6)throw new Error('That is not a key file for this game.');const t=await f.text();readKeyFile(t);keyText=t;lockView('Key file loaded. Now type its password.')}
+  catch(err){lockNote(err.message)}
+};
+$('opener').onsubmit=async e=>{
+  e.preventDefault();const pass=$('pass').value;if(!keyText||!pass.trim()||$('unlock').disabled)return;
+  $('unlock').disabled=true;lockNote('Opening…');
+  try{
+    const p=await openKeyFile(keyText,pass);
+    try{localStorage.setItem(KEYFILE,keyText)}catch(err){}
+    $('pass').value='';lockNote('');await start(p);
+  }catch(err){if(g)console.error(err);lockNote(err.message);if(!$('lock').hidden)$('pass').select()}
+  $('unlock').disabled=false;
+};
+// -- making a key file --
+let packText=null,made='';
+const makeNote=t=>{$('makenote').textContent=t};
+const oldKey=()=>{try{return JSON.parse(localStorage.getItem('lrp-settings'))?.key||''}catch(e){return ''}};
+function makerView(){
+  const fam=$('kind').value==='family';$('packrow').hidden=$('modelrow').hidden=fam;
+  $('keylabel').textContent=fam?'Anthropic API key':'OpenRouter API key';$('newkey').placeholder=fam?'sk-ant-…':'sk-or-…';
+  $('keyhint').textContent=fam?'From platform.claude.com. A separate key for each person, with a monthly limit, is safest.':'From openrouter.ai.'+(oldKey()?' Leave it empty to use the key already saved in this browser.':'');
+}
+$('tomaker').onclick=()=>{$('opener').hidden=true;$('maker').hidden=false;$('madebox').hidden=true;delete $('maker').dataset.sure;lockNote('');makeNote('');makerView()};
+$('makeback').onclick=()=>{$('maker').reset();$('newkey').type='password';packText=null;$('packname').textContent='';lockView('')};
+$('kind').onchange=makerView;
+$('seekey').onchange=e=>{$('newkey').type=e.target.checked?'text':'password'};
+// Copying can pick up spaces, line breaks or invisible characters, and the browser then refuses to send the key at all.
+const cleanKey=t=>t.replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[^\x21-\x7e]/g,'');
+$('pickpack').onclick=()=>$('packinput').click();
+$('packinput').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const p=JSON.parse(await f.text());readPack(p);packText=p;$('packname').textContent=f.name;if(!$('newmodel').value)$('newmodel').value=p.model||'';makeNote('')}
+  catch(err){packText=null;$('packname').textContent='';makeNote('That is not a mode file for this game.')}
+};
+$('maker').oninput=()=>{delete $('maker').dataset.sure;$('makego').textContent='Make the key file'};
+$('maker').onsubmit=async e=>{
+  e.preventDefault();const f=$('maker'),fam=$('kind').value==='family',key=cleanKey($('newkey').value)||(fam?'':oldKey()),pass=$('newpass').value;
+  if(!fam&&!packText)return makeNote('Choose the mode file first.');
+  if(!key)return makeNote('Enter the API key first.');
+  if(fam&&!/^sk-ant-/.test(key))return makeNote('Family mode needs a key from Anthropic. Those start with sk-ant-.');
+  if(spoken(pass).length<8)return makeNote('Use a password of at least 8 letters. Three or four plain words are easy to say and hard to guess.');
+  if(spoken(pass)!==spoken($('newpass2').value))return makeNote('The two passwords are not the same.');
+  const p={mode:fam?'family':'pack',key,...(fam?{}:{model:$('newmodel').value.trim()||packText.model,pack:packText})},b=$('makego');
+  b.disabled=true;
+  try{
+    if(!f.dataset.sure){
+      makeNote('Testing the key…');
+      await ask([{role:'user',content:'Say hello in three words.'}],60,{provider:fam?'anthropic':'openrouter',key,model:fam?FAMILY_MODE.model:p.model});
+    }
+    makeNote('Locking the file…');made=await lockUp(p,pass);download(made,fam?'poker-key-family.json':'poker-key.json');
+    makeNote(`${f.dataset.sure?'Made without a working test.':'The key works.'} The file is in this device's Downloads. You can send it to another phone, but tell the password out loud, not in the same message.`);
+    $('madebox').hidden=false;delete f.dataset.sure;b.textContent='Make the key file';
+  }catch(err){
+    makeNote(`${err instanceof ChatError?err.message:'Something went wrong.'} Tap again to make the file anyway.`);f.dataset.sure=1;b.textContent='Make it anyway';
+    if(!(err instanceof ChatError))console.error(err);
+  }
+  b.disabled=false;
+};
+$('usemade').onclick=()=>{keyText=made;made='';$('maker').reset();$('newkey').type='password';packText=null;$('packname').textContent='';lockView('Key file loaded. Now type its password.')};
+// Back to the lock screen. A reload is the surest way to forget the unlocked key.
+$('relock').onclick=()=>{save();location.reload()};
+showLock();
 </script>
 </body></html>
