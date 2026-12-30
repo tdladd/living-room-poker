@@ -139,7 +139,7 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 <p>For whoever sets up the game. The file holds an API key and the kind of game, locked with a password.</p>
 <label>Kind of game<select id="kind"><option value="family">Middle-earth family game</option><option value="pack">From a mode file</option></select></label>
 <div id="packrow" hidden><button type="button" id="pickpack">Choose the mode file</button> <span id="packname"></span><input type="file" id="packinput" accept=".json,application/json,text/plain" hidden aria-label="Mode file"></div>
-<div><label><span id="keylabel"></span><input id="newkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p id="keyhint"></p></div>
+<div><label><span id="keylabel"></span><input id="newkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label style="display:flex;align-items:center;gap:8px;min-height:40px;font-weight:400"><input type="checkbox" id="seekey" style="width:20px;height:20px;margin:0">Show the key</label><p id="keyhint"></p></div>
 <label id="modelrow" hidden>Text model<input id="newmodel" autocapitalize="off" spellcheck="false"></label>
 <label>Password, three or four plain words<input id="newpass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <label>The same password again<input id="newpass2" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -1622,6 +1622,7 @@ class ChatError extends Error{constructor(m,again){super(m);this.again=again}} /
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Phones cut connections while the page is in the background, so wait until it is back in view.
 const inView=()=>document.hidden?new Promise(r=>document.addEventListener('visibilitychange',r,{once:true})):null;
+let blocked=false;addEventListener('securitypolicyviolation',e=>{if(/anthropic|openrouter/.test(e.blockedURI))blocked=true});
 async function askOnce(messages,max,c,job,temperature,opts={}){
   const stop=new AbortController(),t=setTimeout(()=>stop.abort(),opts.time||30000),cancel=()=>stop.abort(),claude=c.provider==='anthropic',home=claude?'Anthropic':'OpenRouter';
   job?.addEventListener('abort',cancel);
@@ -1638,7 +1639,7 @@ async function askOnce(messages,max,c,job,temperature,opts={}){
     d=await r.json();
   }catch(e){
     if(stop.signal.aborted)throw new ChatError('The text model took too long to answer.',!opts.schema);
-    if(!r)throw new ChatError(`Could not reach ${home}. Check your connection.`,true);
+    if(!r)throw new ChatError(`Could not reach ${home}. ${window.top!==window||blocked?'This page seems to be open in a preview that blocks it. Open the file in a normal browser window, such as Chrome.':'Check your connection, or try another browser. An ad blocker or security program can also cause this.'}`,true);
     if(r.ok)throw new ChatError(`The answer from ${home} was cut off.`,true);
   }finally{clearTimeout(t);job?.removeEventListener('abort',cancel)}
   const err=d?.error||d?.choices?.[0]?.error,code=claude?r.status:err?.code||r.status;
@@ -2216,8 +2217,11 @@ function makerView(){
   $('keyhint').textContent=fam?'From platform.claude.com. A separate key for each person, with a monthly limit, is safest.':'From openrouter.ai.'+(oldKey()?' Leave it empty to use the key already saved in this browser.':'');
 }
 $('tomaker').onclick=()=>{$('opener').hidden=true;$('maker').hidden=false;$('madebox').hidden=true;delete $('maker').dataset.sure;lockNote('');makeNote('');makerView()};
-$('makeback').onclick=()=>{$('maker').reset();packText=null;$('packname').textContent='';lockView('')};
+$('makeback').onclick=()=>{$('maker').reset();$('newkey').type='password';packText=null;$('packname').textContent='';lockView('')};
 $('kind').onchange=makerView;
+$('seekey').onchange=e=>{$('newkey').type=e.target.checked?'text':'password'};
+// Copying can pick up spaces, line breaks or invisible characters, and the browser then refuses to send the key at all.
+const cleanKey=t=>t.replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[^\x21-\x7e]/g,'');
 $('pickpack').onclick=()=>$('packinput').click();
 $('packinput').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -2226,7 +2230,7 @@ $('packinput').onchange=async e=>{
 };
 $('maker').oninput=()=>{delete $('maker').dataset.sure;$('makego').textContent='Make the key file'};
 $('maker').onsubmit=async e=>{
-  e.preventDefault();const f=$('maker'),fam=$('kind').value==='family',key=$('newkey').value.trim()||(fam?'':oldKey()),pass=$('newpass').value;
+  e.preventDefault();const f=$('maker'),fam=$('kind').value==='family',key=cleanKey($('newkey').value)||(fam?'':oldKey()),pass=$('newpass').value;
   if(!fam&&!packText)return makeNote('Choose the mode file first.');
   if(!key)return makeNote('Enter the API key first.');
   if(fam&&!/^sk-ant-/.test(key))return makeNote('Family mode needs a key from Anthropic. Those start with sk-ant-.');
@@ -2248,7 +2252,7 @@ $('maker').onsubmit=async e=>{
   }
   b.disabled=false;
 };
-$('usemade').onclick=()=>{keyText=made;made='';$('maker').reset();packText=null;$('packname').textContent='';lockView('Key file loaded. Now type its password.')};
+$('usemade').onclick=()=>{keyText=made;made='';$('maker').reset();$('newkey').type='password';packText=null;$('packname').textContent='';lockView('Key file loaded. Now type its password.')};
 // Back to the lock screen. A reload is the surest way to forget the unlocked key.
 $('relock').onclick=()=>{save();location.reload()};
 showLock();
