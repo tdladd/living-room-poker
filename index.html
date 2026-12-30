@@ -687,7 +687,9 @@ function controls(){
   const c=$('controls');c.replaceChildren();
   if(g.offer?.t==='scene'){
     const o=g.offer,more=o.beats?.length;
-    c.append(el('p','offer',`${g.players[o.b].name} is bargaining for ${g.players[o.s].name}'s ${o.item}.`),row('deal one',btn(more?'Continue':'Seal the deal',()=>{if(g.offer.beats?.length){toEnd=true;nextBeat();save();controls()}else sealScene()},'primary')));return;
+    c.append(el('p','offer',`${g.players[o.b].name} is bargaining for ${g.players[o.s].name}'s ${o.item}.`));
+    if(o.auto){c.append(row('deal',btn(g.players[0].stack?'Deal next hand':'Watch the next hand',dealOn,'primary'),btn('Save / new',()=>openGames())));return}
+    c.append(row('deal one',btn(more?'Continue':'Seal the deal',()=>{if(g.offer.beats?.length){toEnd=true;nextBeat();save();controls()}else sealScene()},'primary')));return;
   }
   if(g.offer&&(!chatOn()||g.offer.buttons)){offerCard(c);return}
   if(chatOn()&&dealStrip(c))return;
@@ -741,7 +743,7 @@ function controls(){
 }
 function proceed(){g.hold=false;toEnd=true;if(g.street!=='idle'&&g.turn<0)dealStreet(g);step()}
 function step(){
-  clearTimeout(timer);market(g);remark();save();render();pump();
+  clearTimeout(timer);market(g);remark();save();render();pump();drift();
   if(g.street!=='idle'&&g.turn>0&&!g.offer&&!g.hold){
     // give a comment on the last move a moment to arrive before the next one
     let held=0;const move=()=>{if(busy&&!document.hidden&&held++<15){timer=setTimeout(move,150);return}if(!sellMidHand(g,g.turn)){const d=decide(g,g.turn);act(g,d[0],d[1],flair(g,g.turn,d))}step()};
@@ -1202,7 +1204,7 @@ function dealScene(g,s,b,w,price){
       line(s,T('pairMore2',{W,price,item:w.item}),W)
     ];
   }
-  g.offer.beats=beats;g.partner=g.players[s?s:b].name;
+  g.offer.beats=beats;if(g.street==='idle'&&g.dealt===g.hand)g.offer.auto=true;g.partner=g.players[s?s:b].name;
   if(first)say(g,broke?`${s?L+' is':'You are'} out of chips for the first time tonight.`:T('firstMid',{who:s?L+' needs':'You need'}),'sale');
   nextBeat();
 }
@@ -1210,7 +1212,7 @@ function firstBust(g,s){
   const items=sellable(g,s).filter(w=>!w.last);if(!items.length)return false;
   const w=pick(items),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
   const rich=[1,2,3,4,5].filter(i=>i!==s&&cashOf(g,i)>=50).sort((a,b)=>cashOf(g,b)-cashOf(g,a));
-  const youBuy=s&&won.includes(0)&&cashOf(g,0)>=tens(ask*.7),b=youBuy?0:won.find(i=>i&&rich.includes(i))??rich[0];
+  const youBuy=s&&(won.includes(0)||g.several&&g.dealt!==g.hand)&& /* with several out at once, you are asked first */ cashOf(g,0)>=tens(ask*.7),b=youBuy?0:won.find(i=>i&&rich.includes(i))??rich[0];
   if(b===undefined)return false;
   dealScene(g,s,b,w,youBuy?ask:Math.min(cashOf(g,b),ask));return true;
 }
@@ -1223,11 +1225,31 @@ function market(g){
   if(g.street!=='idle'||!g.hand)return;
   if(g.soldFor!==g.hand){
     g.soldFor=g.hand;
-    g.market=[...shuffle([0,1,2,3,4,5].filter(i=>!g.players[i].stack&&!g.players[i].quit)).map(s=>({t:'sell',s})),
+    const broke=shuffle([0,1,2,3,4,5].filter(i=>!g.players[i].stack&&!g.players[i].quit)).sort((a,b)=>!a?-1:!b?1:0); // your own sale comes first
+    g.several=broke.length>1;
+    g.market=[...broke.map(s=>({t:'sell',s})),
       ...[1,2,3,4,5].map(s=>({t:'pass',s})),
       ...g.wear.filter(w=>w.of&&w.at!==w.of&&cashOf(g,w.of)>=2.5*w.value&&Math.random()<.25).map(w=>({t:'back',s:w.of,item:w.item}))];
   }
   while(!g.offer&&g.market?.length)visit(g,g.market.shift());
+  if(g.offer)g.dealt=g.hand;
+}
+// Only the first deal after a hand waits for Continue. Later ones talk themselves through while you do as you like.
+let drifting;
+function drift(){
+  clearTimeout(drifting);const o=g.offer;if(!o?.auto)return;
+  drifting=setTimeout(()=>{
+    if(g.offer!==o)return;
+    if(busy||reading||queue.length||document.hidden)return drift();
+    if(o.beats?.length){nextBeat();save();drift()}else if(o.t==='scene')sealScene();
+  },1200);
+}
+// Dealing on closes any bargaining between other players at once. An offer to you still gets its turn.
+function dealOn(){
+  for(let k=0;k<30&&g.offer?.t==='scene';k++){const o=g.offer,w=pieceIn(o);g.offer=null;if(w&&w.at===w.of)sale(g,w,o.b,Math.min(cashOf(g,o.b),o.price));market(g)}
+  const opening=g.offer&&queue.findLast(j=>j.beat);queue=queue.filter(j=>!j.beat||j===opening);toEnd=true; // drop lines about deals already closed
+  if(!g.offer&&g.players.filter(p=>p.stack>0).length>1){startHand(g);pour(g)}
+  step();
 }
 // ---- selling in the middle of a hand ----
 // On your own turn, you may sell while someone still in the hand could bet more than you have left.
@@ -1521,7 +1543,7 @@ function dealStrip(c){
   c.append(el('p','offer',!o.s?T('outStrip')
     :(o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+' Answer in the chat.'));
   const waits=!(o.t==='sell'&&o.mid);
-  c.append(row('',...(o.beats?.length?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
+  c.append(row('',...(o.beats?.length&&!o.auto?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
   return waits;
 }
 
