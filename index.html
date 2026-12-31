@@ -870,7 +870,7 @@ function deal(g){
   }
   nature(g);
   for(const p of cast)p.someone??=pick(cast.filter(o=>o!==p)).name;
-  g.night??=[];g.recent??=[];g.bonds??=makeBonds(g);g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);
+  g.night??=[];g.recent??=[];g.bonds??=makeBonds(g);g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);appraise(g);
   // Long speeches from before comments were kept short still show in the log, but no longer set the style.
   if(!g.short){g.short=true;for(const l of g.log)if(l[1]==='chat'&&l[2]!=='You'&&count(l[0])>LIMIT.hand)l[3]='old'}
 }
@@ -913,13 +913,13 @@ const ownerOf=i=>i?g.players[i].name:cfg.name||BLANK.name;
 const taleOf=w=>w.of?CAST.find(c=>c.name===g.players[w.of].name)?.items.find(x=>x.item===w.item)?.tale||'':cfg.tales?.[w.item]?.[1]||'';
 const both=l=>l.join(' and ');
 function makeQuests(g){
-  // the grandest things first, and rather ones that are still with their owner
-  const best=l=>shuffle(l).sort((a,b)=>RANK[b.worth]-RANK[a.worth]||(a.at!==a.of)-(b.at!==b.of))[0],one=w=>({of:w.of,item:w.item}),out=[[],[],[],[],[],[]];
+  // any of someone's things, whatever it is worth, but rather one that is still with its owner
+  const best=l=>shuffle(l).sort((a,b)=>(a.at!==a.of)-(b.at!==b.of))[0],one=w=>({of:w.of,item:w.item}),out=[[],[],[],[],[],[]];
   const finest=shuffle(bots()).map(i=>best(g.wear.filter(w=>w.of===i&&w.at))).filter(Boolean).map(one);
   // Two humans: one treasure is wanted by both, the other is each one's own. The order says nothing, and neither does the game.
   if(g.two){const [x,y,z]=finest;out[0]=shuffle([x,y]);out[3]=shuffle([{...x},z])}else out[0]=finest.slice(0,2);
   shuffle(bots()).slice(0,g.two?2:3).forEach((i,k)=>{
-    const l=g.wear.filter(w=>w.of!==i&&w.at!==i&&!(g.two&&(out[0].some(q=>q.of===w.of&&q.item===w.item)||out[3].some(q=>q.of===w.of&&q.item===w.item)))),yours=l.filter(w=>!bot(w.of)),w=!k&&yours.length?pick(yours):pick(l.filter(w=>bot(w.of)&&w.worth==='major'))||pick(l);
+    const l=g.wear.filter(w=>w.of!==i&&w.at!==i&&!(g.two&&(out[0].some(q=>q.of===w.of&&q.item===w.item)||out[3].some(q=>q.of===w.of&&q.item===w.item)))),yours=l.filter(w=>!bot(w.of)),w=!k&&yours.length?pick(yours):pick(l.filter(w=>bot(w.of)))||pick(l);
     if(w)out[i].push(one(w));
   });
   return out;
@@ -929,9 +929,9 @@ function brief(){
   if(!M.family||g.quests)return;
   g.quests=makeQuests(g);g.done=[];
   if(!g.quests[0].length)return;
-  const told=()=>say(g,`Your mission this game is to acquire ${both(g.quests[0].map(q=>`the ${q.item} from ${ownerOf(q.of)}`))}. ${g.quests[0].length>1?'Hold both at once':'Get it'} and you win the night.`,'mission',''); // only you know, so characters are never told
+  const told=()=>say(g,`Your mission this game is to acquire ${both(g.quests[0].map(q=>`the ${q.item} from ${ownerOf(q.of)} (${worthNote(questItem(q)).slice(2)})`))}. ${g.quests[0].length>1?'Hold both at once':'Get it'} and you win the night.`,'mission',''); // only you know, so characters are never told
   told();if(g.two)as(true,told);
-  say(g,'Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. And watch out: others here may have missions of their own.','note','Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. And watch out: others here may have missions of their own.');toEnd=true;
+  say(g,'Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. Tap a name to see what each of their things is worth. And watch out: others here may have missions of their own.','note','Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. Tap a name to see what each of their things is worth. And watch out: others here may have missions of their own.');toEnd=true;
   if(g.two)say(g,`You and ${g.players[3].name} each need two treasures, and one of them is the same. Nobody will say which. The first to hold both of theirs wins the night. To trade with each other between hands, tap a name.`,'note',`You and ${ownerOf(0)} each need two treasures, and one of them is the same. Nobody will say which. The first to hold both of theirs wins the night. To trade with each other between hands, tap a name.`);
 }
 function showVictory(){
@@ -964,14 +964,14 @@ function questTalk(p){
   for(const q of g.quests?.[i]||[]){const w=questItem(q);if(!w)continue;
     out.push(w.at===i?`You came here to get ${ownerOf(q.of)}'s ${q.item}, and now you have it. You are delighted and would hate to lose it.`
       :`You have a secret mission tonight: to get ${ownerOf(q.of)}'s ${q.item}. ${w.at===q.of?'':`${ownerOf(w.at)} has it now. `}${taleOf(w)} Steer the talk toward it now and then, ask about it or drop a hint, but admit the mission only to someone who has earned your trust.`)}
-  for(const w of g.wear.filter(w=>w.of===i&&treasure(w)))out.push(w.at===i?`Your ${w.item} is your greatest treasure. You would part with it last of all, and you are proud to tell its story.`:`You lost your greatest treasure, the ${w.item}, and it stings.`);
+  for(const w of g.wear.filter(w=>w.of===i&&treasure(w)))out.push(w.at===i?`Your ${w.item} is dearer to you than anything else you carry, whatever its price in gold. You would part with it last of all, and you are proud to tell its story.`:`You lost the ${w.item}, the thing dearest to you, and it stings.`);
   return out.join(' ');
 }
 // Something won from one person can be bought from whoever has it now. The price goes over what it counts for as gold.
 function offerHeld(w,bid){
   const me=cfg.name||BLANK.name,s=w.at;
   if(wants(s,w)){voice(s,`${me} wants to buy ${ownerOf(w.of)}'s ${w.item} from you. It is the very thing you came for, so you will not sell it for any price. ${me} would have to win it from you. Turn them down, and let slip how much it means to you.`);return}
-  g.offer={t:'held',s,of:w.of,item:w.item,price:tens(w.value*1.4),floor:tens(w.value*1.15),said:true};
+  g.offer={t:'held',s,of:w.of,item:w.item,...(b=>({price:tens(b*1.25),floor:tens(Math.max(b,w.value))}))(Math.max(w.known||0,w.value)),said:true};
   if(bid)haggle(g.offer,bid);else voice(s,`${me} wants to buy ${ownerOf(w.of)}'s ${w.item}, which you have now. Your price is $${g.offer.price}; say that number, like a trader who knows what it is worth. Nothing is agreed yet.`);
 }
 function buyHeld(w,price,to=0){
@@ -1281,9 +1281,22 @@ function dressAll(g,kept){
   for(const k of kept||[]){
     let w=g.wear.find(w=>w.of===k.of&&w.item===k.item&&w.at===w.of);
     if(!w)g.wear.push(w={of:k.of,item:k.item,worth:k.worth,last:k.last,pot:false});
-    w.at=k.at;w.value=k.value;g.players[k.at].stack+=k.value;
+    if(k.known)w.known=k.known;w.at=k.at;w.value=k.value;g.players[k.at].stack+=k.value;
   }
 }
+// Everyone knows what each belonging is worth: w.known, drawn once per game around 700, 300 and 200 for a person's three things,
+// the grandest first. It is where bargaining starts. What a piece counts for as a stake (w.value) is still the price it was sold at.
+const bell=(mean,sd)=>mean+sd*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const WORTH=[[700,200],[300,100],[200,100]];
+function appraise(g){
+  if(!M.family)return;
+  for(let i=0;i<6;i++){
+    const l=shuffle(g.wear.filter(w=>w.of===i)).sort((a,b)=>RANK[b.worth]-RANK[a.worth]);
+    l.forEach((w,k)=>{w.known??=Math.max(50,Math.round(bell(...WORTH[Math.min(k,2)])/10)*10)});
+  }
+}
+const worthNote=w=>w?.known?`, worth $${w.known}`:'';
+const priced=(g,i)=>M.family&&worn(g,i).length?worn(g,i).map(w=>w.item+(w.known?` (worth ${w.known} gold)`:'')).join(', '):outfit(g,i);
 const souvenirs=g=>g?.wear?.filter(w=>w.at!==w.of).map(w=>({...w,pot:false}));
 const tens=n=>Math.max(50,Math.round(n/10)*10);
 
@@ -1313,8 +1326,8 @@ function passOn(g,w){
 }
 // The least important piece goes first.
 const RANK={minor:0,standard:1,major:2};
-const nextToSell=(g,i)=>shuffle(sellable(g,i).slice()).sort((a,b)=>RANK[a.worth]-RANK[b.worth]+9*(treasure(a)-treasure(b)))[0];
-const askFor=w=>treasure(w)?tens(450+rnd(16)*10):w.worth==='major'?tens(300+rnd(16)*10):300;
+const nextToSell=(g,i)=>shuffle(sellable(g,i).slice()).sort((a,b)=>9e4*(treasure(a)-treasure(b))+(a.known&&b.known?a.known-b.known:RANK[a.worth]-RANK[b.worth]))[0];
+const askFor=w=>w.known?tens(w.known*(1+Math.random()*.15)):treasure(w)?tens(450+rnd(16)*10):w.worth==='major'?tens(300+rnd(16)*10):300;
 // Now and then a character bets with a piece they hold, just for fun.
 function flair(g,i,[type,to]){
   const L=legal(g,i),n=type==='raise'?Math.max(L.minTo,Math.min(L.maxTo,to))-g.players[i].bet:type==='call'?L.toCall:0;
@@ -1367,9 +1380,9 @@ function others(g,w,ask){
     if(j)(chatOn()?dealScene(g,w.of,j,w,Math.min(cashOf(g,j),w.worth==='minor'?low:ask)):sale(g,w,j,Math.min(cashOf(g,j),w.worth==='minor'?low:ask)));else say(g,`Nobody buys ${owner(w)} ${w.item}.`,'sale');
     return;
   }
-  const rich=n=>shuffle(bots().filter(i=>i!==w.of&&cashOf(g,i)>=n)),low=tens(ask*(w.worth==='minor'?.5:.7)+rnd(5)*10);
+  const rich=n=>shuffle(bots().filter(i=>i!==w.of&&cashOf(g,i)>=n)),low=tens(ask*(w.known?.75:w.worth==='minor'?.5:.7)+rnd(5)*10);
   const a=rich(ask+2*blinds(g)[1]).find(()=>Math.random()<.8),b=rich(low).find(i=>wants(i,w))||a||rich(low)[0];
-  if(b){const price=a&&w.worth!=='minor'?ask:low;if(chatOn())dealScene(g,w.of,b,w,price);else sale(g,w,b,price)}
+  if(b){const price=a&&(w.known||w.worth!=='minor')?ask:low;if(chatOn())dealScene(g,w.of,b,w,price);else sale(g,w,b,price)}
   else if(!g.players[w.of].asked){g.players[w.of].asked=true;say(g,`${g.players[w.of].name} offers the ${w.item}, but nobody buys.`,'sale')}
 }
 // The first time someone runs out of chips, whoever beat them makes a scene of buying a piece.
@@ -1425,8 +1438,10 @@ function dealScene(g,s,b,w,price){
 }
 function firstBust(g,s){
   const items=sellable(g,s).filter(w=>!w.last);if(!items.length)return false;
-  const plain=items.filter(w=>!treasure(w)),w=pick(plain.length?plain:items),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
-  const rich=bots().filter(i=>i!==s&&cashOf(g,i)>=50).sort((a,b)=>cashOf(g,b)-cashOf(g,a));
+  // with known values, only something that somebody here could pay a fair price for
+  const most=Math.max(...[0,1,2,3,4,5].filter(i=>i!==s&&(bot(i)||s&&!i)).map(i=>cashOf(g,i))),fair=items.filter(w=>!w.known||most>=w.known*.75);if(!fair.length)return false;
+  const plain=fair.filter(w=>!treasure(w)),w=pick(plain.length?plain:fair),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
+  const rich=bots().filter(i=>i!==s&&cashOf(g,i)>=(w.known?w.known*.75:50)).sort((a,b)=>cashOf(g,b)-cashOf(g,a));
   const youBuy=s&&(won.includes(0)||g.several&&g.dealt!==g.hand)&& /* with several out at once, you are asked first */ cashOf(g,0)>=tens(ask*.7),b=youBuy?0:rich.find(i=>wants(i,w))??won.find(i=>i&&rich.includes(i))??rich[0];
   if(b===undefined)return false;
   dealScene(g,s,b,w,youBuy?ask:Math.min(cashOf(g,b),ask));return true;
@@ -1540,7 +1555,7 @@ function offerCard(c){
   }else if(!o.bids){
     text(o.mid?'Sell something to get more chips into this hand.':'You are out of chips. Sell something to stay in, or sit out and keep chatting.');
     grid(...sellable(g,0).map(w=>btn('Sell '+w.item,()=>{
-      const base={minor:200,standard:300,major:380}[w.worth];
+      const base=w.known||{minor:200,standard:300,major:380}[w.worth];
       o.item=w.item;o.bids=(o.mid?buyers(g,0,50).filter(bot):shuffle(bots().filter(i=>cashOf(g,i)>=50))).slice(0,3).map(j=>({j,price:Math.min(cashOf(g,j),tens(base*(.8+Math.random()*.4)))})).sort((a,b)=>b.price-a.price);step();
     })),o.mid?btn('Never mind',answered):btn('Sit out',()=>{g.players[0].quit=true;say(g,T('sitOut'),'sale');answered()}));
   }else{
@@ -1686,7 +1701,7 @@ function passDeal(spoken){
   if(o.t==='buy')leftOver(o);
   if(o.s&&spoken&&!g.offer?.beats)voice(o.s,`${me} turned down the deal over the ${o.item}. Nothing is sold. React playfully.`);
 }
-const floorFor=(w,ask)=>tens(ask*{minor:.6,standard:.8,major:.9}[w.worth]);
+const floorFor=(w,ask)=>w.known?tens(Math.min(ask,w.known)*.8):tens(ask*{minor:.6,standard:.8,major:.9}[w.worth]);
 const pickBuyer=(who,n)=>bot(who)&&cashOf(g,who)>=n?who:(g.street==='idle'?shuffle(bots().filter(j=>cashOf(g,j)>=n)):buyers(g,0,n).filter(bot))[0];
 // Carries out what you meant. Returns false when it was ordinary talk after all.
 function carryOut(d,t){
@@ -1719,9 +1734,9 @@ function carryOut(d,t){
     const w=find(w=>theirsTo(w,0)),can=sellable(g,0);
     if(!mayNow(0)){const s=who>0?who:speaker([]);voice(s,T('eager',{me}));return true}
     if(!w||!can.includes(w)){const s=who>0?who:speaker([]);voice(s,`${me} offers to sell something. Ask which piece it will be: ${can.map(x=>x.item).join(', ')}. Nothing is agreed yet.`);return true}
-    const j=d.who<1&&named<1&&bots().find(i=>wants(i,w)&&cashOf(g,i)>=50&&(g.street==='idle'||g.players[i].folded))||pickBuyer(who,50);
+    const j=d.who<1&&named<1&&bots().find(i=>wants(i,w)&&cashOf(g,i)>=50&&(g.street==='idle'||g.players[i].folded))||pickBuyer(who,w.known?tens(w.known*.7):50)||pickBuyer(who,50);
     if(!j){say(g,'Nobody has the cash to buy anything right now.','note');return true}
-    const base={minor:200,standard:300,major:380}[w.worth],bid=Math.min(cashOf(g,j),tens(base*(.75+Math.random()*.3)*(wants(j,w)?1.4:1)));
+    const base=w.known||{minor:200,standard:300,major:380}[w.worth],bid=Math.min(cashOf(g,j),tens(base*(.75+Math.random()*.3)*(wants(j,w)?1.4:1)));
     g.offer={t:'sell',s:j,item:w.item,price:bid,max:Math.min(cashOf(g,j),tens(bid*1.3)),mid:g.street!=='idle',said:true};
     if(d.price)haggle(g.offer,d.price);else voice(j,`${me} offers to sell you their ${w.item}. You would pay $${bid}; say that number. Nothing is agreed yet.`);
     return true;
@@ -1777,7 +1792,7 @@ function dealStrip(c){
   if(!o)return false;
   const cash=cashOf(g,0),n=o.s?g.players[o.s].name:'';
   c.append(el('p','offer',!o.s?T('outStrip')
-    :(o.t==='held'?`${n} wants $${o.price} for the ${o.item}. You have $${cash} in cash.`:o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+(o.firm?` ${n} is happy with that price. Press the button to make it final.`:' Haggle in the chat. Nothing is final until you press a button.')));
+    :(o.t==='held'?`${n} wants $${o.price} for the ${o.item}. You have $${cash} in cash.`:o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+(o.firm?` ${n} is happy with that price. Press the button to make it final.`:' Haggle in the chat. Nothing is final until you press a button.')+(pieceIn(o)?.known?` Known value: $${pieceIn(o).known}.`:'')));
   const waits=!(o.t==='sell'&&o.mid);
   if(o.s){
     const youPay=o.t==='buy'||o.t==='mine'||o.t==='held',yes=btn(`${youPay?'Buy':'Sell'} for $${o.price}`,()=>{const o=g.offer;if(!o||!pieceIn(o))return;toEnd=true;agree(o,o.price);step()},'primary');
@@ -1819,11 +1834,11 @@ function persona(g,p,confess){
   const i=g.players.indexOf(p),lost=k=>{const l=g.wear.filter(w=>w.of===k&&w.at!==k);return l.length?` Sold tonight for chips: ${l.map(w=>`${w.item} (${w.at?g.players[w.at].name:me} has it)`).join(', ')}.`:''};
   const c=CAST.find(x=>x.name===p.name),s=STORIES.find(x=>x.id===p.story),me=cfg.name||BLANK.name;
   const fill=t=>t.replaceAll('{someone}',p.someone).replaceAll('{player}',me);
-  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const r=bondOf(p.name,o.name),m=bondOf('You',o.name),t=[...g.bonds.filter(x=>x!==r&&[x.a,x.b].includes(o.name)&&![x.a,x.b].includes(p.name)).map(bystander)].filter(Boolean).join(' ');const k=g.players.indexOf(o),sold=lost(k);return `- ${o.name}, ${who(d)}. ${d.looks} ${storyOf(o)}${sold||M.family?` ${T('Wearing')}: ${outfit(g,k)}.${sold}`:''}${r&&between(r,p.name,o.name)?` Between you two: ${between(r,p.name,o.name)}`:''}${t?` ${t}`:''}${o.facts.length?' Known: '+o.facts.join(' '):''}`});
+  const others=g.players.slice(1).filter(o=>o!==p).map(o=>{const d=CAST.find(x=>x.name===o.name);const r=bondOf(p.name,o.name),m=bondOf('You',o.name),t=[...g.bonds.filter(x=>x!==r&&[x.a,x.b].includes(o.name)&&![x.a,x.b].includes(p.name)).map(bystander)].filter(Boolean).join(' ');const k=g.players.indexOf(o),sold=lost(k);return `- ${o.name}, ${who(d)}. ${d.looks} ${storyOf(o)}${sold||M.family?` ${T('Wearing')}: ${priced(g,k)}.${sold}`:''}${r&&between(r,p.name,o.name)?` Between you two: ${between(r,p.name,o.name)}`:''}${t?` ${t}`:''}${o.facts.length?' Known: '+o.facts.join(' '):''}`});
   return [
     T('open',{name:p.name,age:c.age,gender:c.gender,who:who(c)}),
     c.child?T('kid'):'',
-    `Your looks: ${c.looks} ${T('youWear')}: ${outfit(g,i)}.${lost(i)}${c.tales?' '+c.tales:''}`,
+    `Your looks: ${c.looks} ${T('youWear')}: ${priced(g,i)}.${lost(i)}${c.tales?' '+c.tales:''}`,
     `Your story: ${fill(s.story)}`,
     g.players.slice(1).filter(o=>o!==p&&o.someone===p.name).map(o=>STORIES.find(x=>x.id===o.story).learns?.replaceAll('{name}',o.name).replaceAll('{player}',me).replaceAll('{someone}',p.name)).filter(Boolean).join(' '),
     s.state&&g.hand<25?`Right now, though it wears off over the evening: ${s.state}`:'',
@@ -1833,8 +1848,9 @@ function persona(g,p,confess){
     `How you handle your poker face: ${FACES[p.face]}`,
     M.family?underPressure(p):'',
     M.family?questTalk(p):'',
+    M.family?'Everyone at the table knows what each item is worth in gold, as listed. A price can be argued up or down from there, but nobody pretends not to know it.':'',
     T('drunk'+drunk(p)),
-    `${T('also')}\n${others.join('\n')}\n- ${me}. ${cfg.about} ${T('Wearing')}: ${outfit(g,0)}.${lost(0)}${myTales()}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
+    `${T('also')}\n${others.join('\n')}\n- ${me}. ${cfg.about} ${T('Wearing')}: ${priced(g,0)}.${lost(0)}${myTales()}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
     between(bondOf(p.name,'You'),p.name,'You')?`Between you and ${me}: ${between(bondOf(p.name,'You'),p.name,'You')}`:T('strangers',{me}),
     T('ties'),
     T('curious'),
@@ -2174,7 +2190,7 @@ $('settings').onsubmit=e=>{
   if(wrong){$('setnote').textContent=wrong;toGames=false;return}
   if(form.about!==cfg.about)delete cfg.people,delete cfg.age; // rewritten by hand, so the old facts may be wrong
   cfg={...cfg,...form};
-  if(g&&!g.wear.some(w=>!w.of&&w.at))g.wear=[...g.wear.filter(w=>w.of),...dress(g,0)];
+  if(g&&!g.wear.some(w=>!w.of&&w.at)){g.wear=[...g.wear.filter(w=>w.of),...dress(g,0)];appraise(g)}
   pauseUntil=0;lastError='';
   if(!saveCfg()){if(!$('settings').dataset.warned){$('settings').dataset.warned=1;$('setnote').textContent='This browser will not let the page save, so your game will be gone when you close it. Tap again to play anyway.';return}}
   $('settings').hidden=true;$('app').inert=false;
@@ -2207,11 +2223,11 @@ function openCard(i){
   shown=you?'':p.name;f.style.setProperty('--who',COLOR[p.name]);
   $('cname').textContent=you?cfg.name||BLANK.name:p.name;$('cwears').textContent=(t=>t[0].toUpperCase()+t.slice(1)+'.')(outfit(g,i));
   const has=g.wear.filter(w=>w.at===i&&w.of!==i),gone=g.wear.filter(w=>w.of===i&&w.at!==i);
-  $('cheld').hidden=!has.length;$('cheldlist').replaceChildren(...has.map(w=>wearRow(w,`${owner(w)} ${w.item}, worth $${w.value}`)));
+  $('cheld').hidden=!has.length;$('cheldlist').replaceChildren(...has.map(w=>wearRow(w,`${owner(w)} ${w.item}, ${w.known?`worth $${w.known}. It counts as $${w.value} in bets`:`worth $${w.value}`}`)));
   $('csold').hidden=!gone.length;$('csoldlist').replaceChildren(...gone.map(w=>wearRow(w,`${w.item}, now with ${w.at?g.players[w.at].name:'you'}`)));
   $('clook').hidden=$('ctierow').hidden=you;$('cstats').textContent='';
   // a treasure is shown with its tale
-  if(M.family){const mine=worn(g,i),tale=w=>you?cfg.tales?.[w.item]?.[1]:CAST.find(x=>x.name===p.name).items.find(x=>x.item===w.item)?.tale;if(mine.length)$('cwears').replaceChildren(...mine.map(w=>wearRow(w,w.item[0].toUpperCase()+w.item.slice(1)+(tale(w)?': '+tale(w):''))))}
+  if(M.family){const mine=worn(g,i),tale=w=>you?cfg.tales?.[w.item]?.[1]:CAST.find(x=>x.name===p.name).items.find(x=>x.item===w.item)?.tale;if(mine.length)$('cwears').replaceChildren(...mine.map(w=>wearRow(w,w.item[0].toUpperCase()+w.item.slice(1)+worthNote(w)+(tale(w)?': '+tale(w):''))))}
   if(you){$('cbasic').textContent='You';$('cstory').textContent=cfg.about||'Nothing yet. You can describe yourself in Settings.'}
   else{
     const c=CAST.find(x=>x.name===p.name);
@@ -2222,7 +2238,7 @@ function openCard(i){
     $('clook').hidden=!c.looks;$('clooks').textContent=c.looks;$('cstory').textContent=storyOf(p);
   }
   const quest=you&&M.family&&g.quests?.[0]||[];$('cquest').hidden=!quest.length;
-  $('cquestlist').replaceChildren(...quest.map(q=>{const w=questItem(q),has=!w?'':!w.at?'You have it.':w.at===q.of?'':`${ownerOf(w.at)} has it now.`;return el('div','',`Get the ${q.item} from ${ownerOf(q.of)}. ${has} ${w?taleOf(w):''}`)}),...(quest.length?[el('small','',g.won?'Mission complete!':quest.length>1?'Hold both at once to win the night.':'Get it to win the night.')]:[]));
+  $('cquestlist').replaceChildren(...quest.map(q=>{const w=questItem(q),has=!w?'':!w.at?'You have it.':w.at===q.of?'':`${ownerOf(w.at)} has it now.`;return el('div','',`Get the ${q.item} from ${ownerOf(q.of)}${worthNote(w)}. ${has} ${w?taleOf(w):''}`)}),...(quest.length?[el('small','',g.won?'Mission complete!':quest.length>1?'Hold both at once to win the night.':'Get it to win the night.')]:[]));
   const mine=g.bonds.filter(r=>[r.a,r.b].includes('You'));
   const lines=you?mine.map(r=>between(r,'You',r.a==='You'?r.b:r.a))
     :[between(bondOf('You',p.name),'You',p.name),...g.bonds.filter(r=>[r.a,r.b].includes(p.name)&&![r.a,r.b].includes('You')).map(bystander)];
@@ -2270,14 +2286,17 @@ function saveFile(){
 // Reads a save file into fresh objects, keeping only known fields with sensible values. Throws a readable message if it can't.
 function readSave(text){
   const now=g.players.slice(1).map(p=>p.name);
-  try{return parseSave(text)}finally{if(M.family)adopt(g.defs,now)} // reading a file needs its people for a moment
+  try{return parseSave(text)}finally{if(g.two)restorePeople(g);else if(M.family)adopt(g.defs,now)} // reading a file needs its people for a moment
 }
 function parseSave(text){
   const bad=m=>{throw new Error(m||'This file is not a saved game from here.')};
   let d;try{d=JSON.parse(text)}catch(e){bad()}
   if(/^living-room-poker(-family)?$/.test(d?.app)&&d.app!==APP)bad('That game was saved in a different kind of game, so it can\'t be opened here.');
   if(!d||d.app!==APP||!Array.isArray(d.characters))bad();
-  if(M.family&&!adopt(d.game?.defs,d.characters.map(c=>c?.name)))bad('The characters in this file could not be read.');
+  const pal=M.family&&d.game?.two?guestFields(d.game.guest?.person):null,names2=d.characters.map(c=>c?.name);
+  if(pal&&(names2[2]!==pal.name||guestTrouble(pal)))bad('The second player in this file could not be read.');
+  if(M.family&&!adopt(d.game?.defs,pal?names2.filter((n,i)=>i!==2):names2))bad('The characters in this file could not be read.');
+  if(pal)enlist(pal);
   if(!(d.format<=FORMAT))bad('This file was made by a newer version of the game. Reload the page and try again.');
   const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
   const facts=v=>(Array.isArray(v)?v:[]).map(t=>str(t,200)).filter(t=>t&&(!M.family||clean(t))).slice(-MAXFACTS);
@@ -2285,6 +2304,7 @@ function parseSave(text){
   const chars=d.characters.map(c=>({name:c?.name,skill:skills.includes(c?.skill)?c.skill:pick(skills),risk:int(c?.risk,0,4)?c.risk:2,
     story:STORIES.some(s=>s.id===c?.story)?c.story:undefined,face:Object.hasOwn(FACES,c?.face)?c.face:undefined,
     chatty:int(c?.chatty,0,2)?c.chatty:undefined,tolerance:int(c?.tolerance,0,2)?c.tolerance:undefined,someone:NAMES.includes(c?.someone)?c.someone:undefined,facts:facts(c?.facts),hints:int(c?.hints,0,99)?c.hints:0,...(c?.told?{told:true}:{})}));
+  if(pal)Object.assign(chars[2],{skill:null,risk:null,face:'stoic',chatty:1,tolerance:1});
   const names=chars.map(c=>c.name);
   const gone=names.filter(n=>typeof n==='string'&&!NAMES.includes(n));
   if(!M.family&&gone.length&&d.game?.defs)restorePeople({players:[null,...chars],defs:d.game.defs});
@@ -2294,10 +2314,10 @@ function parseSave(text){
   const P=d.player||{},player={name:str(P.name,30).trim()||BLANK.name,about:(M.family?!clean(str(P.about,900)):underage(str(P.about,900)))?BLANK.about:str(P.about,900),facts:facts(P.facts),
     clothes:typeof P.clothes==='string'?str(P.clothes,300):BLANK.clothes,under:typeof P.under==='string'?str(P.under,40):BLANK.under,...(M.family?{tales:Object.fromEntries(Object.entries(P.tales||{}).slice(0,8).map(([k,v])=>[str(k,40),[['minor','standard','major'].includes(v?.[0])?v[0]:'standard',str(v?.[1],200)]])),people:str(P.people,40),age:+P.age||undefined}:{}),
     ties:Object.fromEntries(NAMES.map(n=>[n,str(P.ties?.[n],80)]).filter(x=>x[1]))};
-  return {saved:new Date(d.saved),chars,defs:d.game?.defs,player,bonds:cleanBonds(d.game?.bonds,names),game:readGame(d.game,chars,player,int,str)};
+  return {two:!!pal,saved:new Date(d.saved),chars,defs:d.game?.defs,player,bonds:cleanBonds(d.game?.bonds,names),game:readGame(d.game,chars,player,int,str,pal)};
 }
 // The table itself. Returns null if it can't be continued; the characters can still be used.
-function readGame(G,chars,player,int,str){
+function readGame(G,chars,player,int,str,pal){
   try{
     const need=x=>{if(!x)throw 0},M=1e6,cards=(v,n)=>{need(Array.isArray(v)&&v.length<=n&&v.every(c=>int(c,0,51)));return v.slice()};
     need(Array.isArray(G.players)&&G.players.length===6&&['idle','preflop','flop','turn','river'].includes(G.street));
@@ -2311,6 +2331,10 @@ function readGame(G,chars,player,int,str){
       night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
       unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],1500)]),
       log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],1500),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:l[1]==='board'&&l[2]?[str(l[2],300)]:[])]).filter(l=>l[1]!=='pic')};
+    if(pal){
+      const o=G.guest;g.two=true;g.guest={person:pal,partner:NAMES.includes(o.partner)?o.partner:'',...(o.won?{won:true}:{}),...(o.wonSeen?{wonSeen:true}:{})};
+      G.log.slice(-300).filter(Array.isArray).filter(l=>l[1]!=='pic').forEach((l,k)=>{if(l[1]==='chat'||!g.log[k])return;g.log[k][4]=str(l[4],1500);if(l[1]==='board'&&l[5])g.log[k][5]=str(l[5],300)});
+    }
     if(G.short)g.short=true;
     if(Array.isArray(G.sold))g.sold=G.sold.filter(i=>Number.isInteger(i)&&i>=0&&i<6).slice(0,6);
     if(G.hold)g.hold=true;
@@ -2321,8 +2345,8 @@ function readGame(G,chars,player,int,str){
       need(G.wear.length<=60);
       g.wear=G.wear.map(w=>{
         need(int(w.of,0,5)&&int(w.at,0,5)&&int(w.value,0,M)&&(w.of===w.at?!w.value&&!w.pot:w.value>0)&&str(w.item,40)&&!(w.last&&w.of));
-        const c=w.of&&CAST.find(c=>c.name===players[w.of].name).clothes.find(x=>x[0]===w.item);need(!w.of||c); // only listed pieces for computer characters
-        return {of:w.of,at:w.at,item:str(w.item,40),worth:c?c[1]:worthOf(w.item),last:!!w.last,value:w.value,pot:!!w.pot,...(int(w.wait,0,M)?{wait:w.wait}:{}),...(w.off&&w.of===w.at?{off:true}:{})};
+        const human=!w.of||pal&&w.of===3,c=!human&&CAST.find(c=>c.name===players[w.of].name).clothes.find(x=>x[0]===w.item);need(human||c); // only listed pieces for computer characters
+        return {of:w.of,at:w.at,item:str(w.item,40),worth:c?c[1]:w.of?pal.tales[w.item]?.[0]||'standard':worthOf(w.item),last:!!w.last,value:w.value,...(int(w.known,10,5000)?{known:w.known}:{}),pot:!!w.pot,...(int(w.wait,0,M)?{wait:w.wait}:{}),...(w.off&&w.of===w.at?{off:true}:{})};
       });
       need(new Set(g.wear.map(w=>w.of+w.item)).size===g.wear.length||g.wear.filter(w=>w.of).length===new Set(g.wear.filter(w=>w.of).map(w=>w.of+w.item)).size);
       need(players.every((p,i)=>cashOf(g,i)>=0)&&(g.street!=='idle'||!g.wear.some(w=>w.pot)));
@@ -2330,7 +2354,7 @@ function readGame(G,chars,player,int,str){
         g.quests=G.quests.map(l=>(Array.isArray(l)?l:[]).filter(q=>g.wear.some(w=>w.of===q?.of&&w.item===q?.item)).slice(0,2).map(q=>({of:q.of,item:q.item})));
         g.done=(Array.isArray(G.done)?G.done:[]).filter(i=>int(i,0,5));g.won=!!G.won;g.wonSeen=!!G.wonSeen;
       }
-      if(g.street==='idle')g.soldFor=G.offer||G.market?.length?g.hand-1:g.hand; // ask an unanswered offer again
+      if(g.street==='idle')g.soldFor=G.offer||G.guest?.offer||G.market?.length?g.hand-1:g.hand; // ask an unanswered offer again
     }
     const all=[...g.deck,...g.board,...players.flatMap(p=>p.cards)];need(new Set(all).size===all.length);
     if(g.street!=='idle')need(g.turn>=0&&canAct(players[g.turn])&&all.length===52&&live(g).length>1&&g.board.length==={preflop:0,flop:3,turn:4,river:5}[g.street]);
@@ -2378,12 +2402,16 @@ $('gfile').onchange=async e=>{
     opened=readSave(await f.text());
     const when=isNaN(opened.saved)?'':` Saved ${opened.saved.toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`;
     $('ginfo').textContent=`${opened.player.name} with ${opened.chars.map(c=>c.name).join(', ')}.${opened.game?` Hand ${opened.game.hand}, you have $${opened.game.players[0].stack}.`:' The table itself could not be read, but the characters can.'}${when} Opening it replaces the game on this phone.`;
-    $('gcontinue').hidden=!opened.game;$('gopened').hidden=false;gamesNote('');$('gopened').scrollIntoView({block:'nearest'});
+    $('gcontinue').hidden=!opened.game;$('greuse').hidden=opened.two;$('gopened').hidden=false;gamesNote('');$('gopened').scrollIntoView({block:'nearest'});
   }catch(err){gamesNote(err.message)}
 };
 function usePlayer(p){cfg={...cfg,name:p.name,about:p.about,ties:p.ties,clothes:p.clothes,under:p.under,...(M.family?{tales:p.tales,people:p.people,age:p.age}:{})};saveCfg()}
-const seatOpened=()=>{usePlayer(opened.player);if(M.family)adopt(opened.defs,opened.chars.map(c=>c.name))};
-$('gcontinue').onclick=()=>{seatOpened();resetTalk();clearTimeout(timer);g=opened.game;deal(g);toEnd=true;closeGames();step()};
+const seatOpened=()=>{usePlayer(opened.player);if(opened.game?.two)restorePeople(opened.game);else if(M.family)adopt(opened.defs,opened.chars.map(c=>c.name))};
+$('gcontinue').onclick=()=>{
+  save();const two=!!opened.game.two;seatOpened();resetTalk();clearTimeout(timer);clearTimeout(drifting);
+  if(M.family&&RELAY){KEY=two?DUO:SOLO;store(ACTIVE,two?2:null);if(!two)hangUp()}
+  g=opened.game;deal(g);toEnd=true;closeGames();step();if(two){sentLog=sentView='';if(!ws)openRoom()}
+};
 $('greuse').onclick=()=>{seatOpened();closeGames();fresh(opened.chars,opened.player.facts,opened.game?.unread,souvenirs(opened.game),opened.bonds)};
 // Starting over throws the current table away, so these ask for a second tap.
 function twice(id,run,sure='Tap again to end this game'){
@@ -2625,7 +2653,7 @@ const canTrade=w=>!!g.two&&g.street==='idle'&&g.hand>0&&!g.offer&&!g.trade&&!bot
 function tradeRow(d,w){
   const b=btn(w.at?'Make an offer':`Offer to ${ownerOf(3)}`,()=>{
     const n=el('input'),go=btn('Send',()=>{const v=Math.round(+n.value);if(!(v>0))return n.focus();closeCard();propose(w,v)},'primary');
-    go.type='button';n.type='number';n.min=1;n.inputMode='numeric';n.placeholder='Gold';n.setAttribute('aria-label',`Gold for the ${w.item}`);n.style.width='110px';
+    go.type='button';n.type='number';n.min=1;n.inputMode='numeric';n.placeholder='Gold';n.setAttribute('aria-label',`Gold for the ${w.item}`);n.style.width='110px';if(w.known)n.value=w.known;
     n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}};b.replaceWith(n,go);n.focus();
   });
   b.type='button';d.append(b);
@@ -2668,7 +2696,7 @@ function awayStrip(c){
 // A small relay passes messages between the two browsers. The table code is made from the host's secret.
 const RELAY='wss://poker-table-relay.tdladd.workers.dev';
 const ROOM='lrp-family-room',ACTIVE='lrp-family-table',SOLO='lrp-family-1',DUO='lrp-family-2',CODES='ABCDEFGHJKMNPQRSTVWXYZ2345678932';
-let ws=null,retry=0,redial=null,beat=null,seated='',asking=null,shareTimer=null,sentLog='',sentView='',room=null,inventions=0;
+let opening='',ws=null,retry=0,redial=null,beat=null,seated='',asking=null,shareTimer=null,sentLog='',sentView='',room=null,inventions=0;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(18))).replace(/\W/g,'x');
 async function codeFor(secret){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('table:'+secret)));return [...h.slice(0,8)].map(b=>CODES[b%32]).join('')}
@@ -2689,32 +2717,40 @@ async function openRoom(fresh){
   dial(room.code,room.secret,hostHears,(up,code)=>{friendView(up?'':code===4001?'This table was opened in another window, so this one stopped listening.':'Connecting…');if(g?.two&&!g.players[3].cards)return;if(g?.two)render()});
 }
 const closed=t=>text(t,1500);
-function readGuest(p){
-  const o={name:closed(p?.name).slice(0,20).trim(),about:closed(p?.about).slice(0,900),clothes:closed(p?.clothes).slice(0,300),under:'',ties:{},people:closed(p?.people).slice(0,40),age:+p?.age>0&&+p.age<9999?+p.age:undefined,
+function guestFields(p){
+  return {name:closed(p?.name).slice(0,20).trim(),about:closed(p?.about).slice(0,900),clothes:closed(p?.clothes).slice(0,300),under:'',ties:{},people:closed(p?.people).slice(0,40),age:+p?.age>0&&+p.age<9999?+p.age:undefined,
     tales:Object.fromEntries(Object.entries(p?.tales&&typeof p.tales==='object'?p.tales:{}).slice(0,8).map(([k,v])=>[k.slice(0,40),[['minor','standard','major'].includes(v?.[0])?v[0]:'standard',closed(v?.[1]).slice(0,200)]]))};
+}
+// What is wrong with a guest's character, in words for them, or ''.
+function guestTrouble(o){
   const all=[o.name,o.about,o.clothes,o.people,...Object.entries(o.tales).flatMap(([k,v])=>[k,v[1]])].join(' . ');
   if(!/^[\p{L}][\p{L} '’-]{1,19}$/u.test(o.name)||/^you$/i.test(o.name))return 'Use a name of 2 to 20 letters.';
-  if(o.name.toLowerCase()===ownerOf(0).toLowerCase())return `${o.name} is already the host's name. Choose another.`;
   if(!clean(all))return 'Please keep your character friendly for a family game.';
   if(REAL.test(all))return 'Please leave out real phone numbers and email addresses.';
   if(!o.clothes.split(',').some(t=>t.trim()))return 'Name at least one thing you carry.';
-  return o;
+  return '';
 }
+function readGuest(p){
+  const o=guestFields(p);
+  return guestTrouble(o)||(o.name.toLowerCase()===ownerOf(0).toLowerCase()?`${o.name} is already the host's name. Choose another.`:o);
+}
+function askHost(){if($('games').hidden&&$('settings').hidden&&$('card').hidden&&$('victory').hidden)openGames();friendView()}
 function hostHears(m){
   if(m.join)return;
-  if(m.left){if(m.left===seated){seated='';render()}if(asking?.id===m.left){asking=null;friendView()}return}
+  if(m.left){if(m.left===seated){seated='';render()}if(opening===m.left)opening='gone';if(asking?.id===m.left){asking=null;friendView()}return}
   const id=m.from,d=m.data;if(!id||!d||typeof d!=='object')return;
   if(d.hi){
-    if(room.token&&d.token===room.token){if(!g?.two){send({note:'The host has not opened this table yet.'},id);return}seated=id;sentLog=sentView='';send({in:true});render();return}
-    send(g?.two||asking&&asking.id!==id?{no:'This table is full.'}:{welcome:ownerOf(0)},id);return;
+    if(room.token&&d.token===room.token){if(opening){opening=id;send({note:'The other players are finding their seats…'},id);return}if(!g?.two){send({note:'The host has not opened this table yet.'},id);return}seated=id;if(asking?.back)asking=null;sentLog=sentView='';send({in:true});render();friendView();return}
+    if(g?.two&&!opening&&!seated&&!asking){asking={id,back:true};send({note:`Waiting for ${ownerOf(0)} to let you back in…`},id);askHost();return} // they lost their pass, perhaps on another device
+    send(g?.two||opening||asking&&asking.id!==id?{no:'This table is full. If you are already playing in another tab or window, go back to that one.'}:{welcome:ownerOf(0)},id);return;
   }
   if(id!==seated){
-    if(g?.two)return;
+    if(g?.two||opening)return;
     if(d.invent){
       if(++inventions>8)return send({made:null,why:'That is enough new characters for now.'},id);
       inventPeople(1,true,d.invent==='woman'?'woman':'man').then(([c])=>send(c?{made:heroOf(c)}:{made:null,why:'That one did not work out. Try again.'},id)).catch(e=>send({made:null,why:'That one did not work out. Try again.'},id));return;
     }
-    if(d.sit){const p=readGuest(d.sit);if(typeof p==='string')return send({again:p},id);asking={id,person:p};send({note:`Waiting for ${ownerOf(0)} to let you in…`},id);if($('games').hidden&&$('settings').hidden&&$('card').hidden&&$('victory').hidden)openGames();friendView()}
+    if(d.sit){const p=readGuest(d.sit);if(typeof p==='string')return send({again:p},id);asking={id,person:p};send({note:`Waiting for ${ownerOf(0)} to let you in…`},id);askHost()}
     return;
   }
   does(true,()=>guestDoes(d));
@@ -2748,7 +2784,7 @@ function view(){
     g:{two:true,players:g.players.map((p,i)=>({name:p.name,stack:p.stack,bet:p.bet,total:p.total,folded:p.folded,acted:p.acted,last:p.last,quit:p.quit,aggr:0,cards:!i||show&&!p.folded?p.cards:p.cards.map(()=>null),
         ...(i?{story:p.story,facts:p.facts,drinks:p.drinks,tolerance:p.tolerance,...(over&&bot(i)?{skill:p.skill,risk:p.risk,face:p.face,chatty:p.chatty}:{})}:{})})),
       button:g.button,sb:g.sb,bb:g.bb,level:g.level,hand:g.hand,street:g.street,board:g.board,turn:g.turn,currentBet:g.currentBet,minRaise:g.minRaise,hold:g.hold,result:g.result,facts:g.facts,night:[],recent:[],unread:[],
-      wear:g.wear.map(({of,at,item,worth,value,pot,wait,last})=>({of,at,item,worth,value,pot,wait,last})),
+      wear:g.wear.map(({of,at,item,worth,value,known,pot,wait,last})=>({of,at,item,worth,value,known,pot,wait,last})),
       bonds:g.bonds.map(b=>{const you=b.a==='You'||b.b==='You',now=you?between(b,'You',b.a==='You'?b.b:b.a):bystander(b);return now&&{a:b.a,b:b.b,kind:'typed',now}}).filter(Boolean),
       quests:g.quests?.map((l,i)=>!i||over||i===3&&g.guest.won?l:[]),done:[],won:g.won,wonSeen:g.wonSeen,trade:g.trade,
       offer:offer(g.offer),undo:g.undo&&{at:g.undo.at,text:g.undo.text},
@@ -2786,17 +2822,27 @@ async function goTo(two){
 function friendView(note){
   if(!RELAY||!M?.family){$('friend').hidden=true;return}
   $('friend').hidden=false;const two=!!g?.two,saved=!two&&!!store(DUO)?.two;
-  for(const id of ['gfilebox','gsamebox'])$(id).hidden=two;
+  $('gsamebox').hidden=two;
   if(note!==undefined)$('fnote').textContent=note;
   $('finvite').hidden=!!ws;$('froom').hidden=!ws||!room;if(room)$('fcode').textContent=niceCode(room.code||'');
   $('fhelp').textContent=two?`This table is saved in this browser. ${g.players[3].name} can come back at any time with the same code.`:'Someone on another device can take a seat at your table. They only need this web page and the table code. It starts a new game, and the one you are playing now is kept.';
-  $('fask').hidden=!asking;if(asking)$('fwho').textContent=`${asking.person.name} would like to sit down. ${asking.person.about}`;
+  $('fask').hidden=!asking;if(asking){$('fwho').textContent=asking.back?`Someone with the table code wants to take ${g.players[3].name}'s empty seat and carry on this game. Say yes only if you know it is them.`:`${asking.person.name} would like to sit down. ${asking.person.about}`;$('fyes').textContent=asking.back?'Let them back in':'Let them in and start a new game'}
   $('fback').hidden=!saved;$('fsolo').hidden=!two;
 }
 $('finvite').onclick=()=>openRoom().catch(e=>friendView('That did not work. Try again.'));
 $('fcopy').onclick=async()=>{const u=location.href.split('#')[0]+'#join='+room.code;try{await navigator.clipboard.writeText(u);$('fnote').textContent='Link copied. Send it to the other player.'}catch(e){$('fnote').textContent=u}};
 $('fnew').onclick=()=>{asking=null;openRoom(true).then(()=>friendView('The old code no longer works.'))};
-$('fyes').onclick=async()=>{const a=asking;asking=null;if(!a)return;room.token=random();store(ROOM,room);closeGames();send({token:room.token,note:'The other players are finding their seats…'},a.id);seated='';await newTable(a.person);seated=a.id;sentLog=sentView='';send({in:true});render()};
+$('fyes').onclick=async()=>{
+  const a=asking;asking=null;if(!a||opening)return friendView();
+  if(!!a.back!==!!g?.two||a.back&&seated)return friendView(); // never start over on top of a game for two
+  const pass=()=>{room.token=random();store(ROOM,room)};
+  if(a.back){pass();closeGames();send({token:room.token},a.id);seated=a.id}
+  else{
+    pass();closeGames();opening=a.id;send({token:room.token,note:'The other players are finding their seats…'},a.id);seated='';
+    try{await newTable(a.person)}finally{seated=opening==='gone'?'':opening;opening='';asking=null}
+  }
+  sentLog=sentView='';send({in:true});render();
+};
 $('fno').onclick=()=>{if(asking)send({no:'The host did not open a seat this time.'},asking.id);asking=null;friendView()};
 $('fback').onclick=()=>goTo(true);
 twice('fsolo',()=>goTo(false),'Tap again to leave this table');
