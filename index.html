@@ -1575,7 +1575,7 @@ const underage=t=>/\b(1[0-7]|[1-9])[\s-]*(years?|yrs?)[\s-]*old\b|\b(aged?|i['â€
 
 // ---- making deals in conversation ----
 // The text model only reads what you mean and voices the characters. Code owns the deal: who may sell, the prices, and
-// the agreement. So nothing changes hands unless a line in the log says so. Without a key, the same deals use buttons.
+// the agreement. Talk only moves the price: a deal is closed, or turned down, by the button in dealStrip and never by a message. Without a key, the same deals use buttons.
 const FLIRT=to=>T('flirt',{to,chip:T('chip')});
 const YES=/\b(deal|sold|yes|yeah|yep|yup|ok|okay|sure|fine|agreed|done|gladly|absolutely|of course|you're on|you got it|i'?ll take (it|them|that)|i'?ll buy (it|them)|let'?s do it|i accept|works for me)\b/i;
 const NO=/\b(no|nope|nah|pass|never|not (now|today|interested|buying|selling|for sale|a chance)|no thanks|keep (it|them|your|my)|too (much|rich|steep|low|little)|forget it|don'?t|won'?t|can'?t)\b/i;
@@ -1664,7 +1664,11 @@ function haggle(o,n){
   if(youPay&&n>cash){voice(o.s,`${me} offered $${n} for the ${o.item}, but only has $${cash} in cash. Tease them about it. Nothing is sold yet.`);return}
   if(o.task&&!o.did){voice(o.s,`${me} wants the ${o.item} back. Your price is $${o.price}, and first they have to ${o.task}. They have not done it yet, so remind them.`);return}
   const good=youPay?n>=o.price:n<=o.price,near=youPay?n>=o.floor:n<=o.max;
-  if(good||near&&(o.tries||Math.random()<.5)){agree(o,n);return}
+  if(good||near&&(o.tries||Math.random()<.5)){
+    o.price=n;o.firm=true; // they are happy with this price, and now it takes your button
+    voice(o.s,`${me} and you have come to a price for the ${o.item}: $${n}. Say you are ready to shake on it at that number. It has not changed hands yet, so do not say it has: you are waiting for ${me} to make it final.`);return
+  }
+  o.firm=false;
   o.tries=(o.tries||0)+1;
   if(o.tries>3){g.offer=null;voice(o.s,`${me} offered $${n} for the ${o.item}, and you have haggled long enough. You turn it down for now. Nothing is sold.`);if(o.t==='buy')leftOver(o);if(o.t==='sell'&&!o.mid)g.offer={t:'sell',said:true};return}
   o.price=youPay?Math.max(o.floor,tens((o.price+Math.max(n,o.floor))/2)):Math.min(o.max,tens((o.price+Math.min(n,o.max))/2));
@@ -1690,7 +1694,7 @@ function carryOut(d,t){
   const find=f=>{const c=g.wear.filter(w=>!(g.two&&(w.of===3||w.at===3))&&f(w));return c.find(w=>d.item&&(w.item.toLowerCase()===d.item.toLowerCase()||mentions(d.item,w)))||c.find(w=>mentions(t,w))};
   if(g.two&&(d.who===3||named===3))return false; // humans trade with each other by tapping a name
   if(o&&o.s&&['ACCEPT','COUNTER','REFUSE'].includes(d.act)){
-    if(d.act==='REFUSE')passDeal(true);else haggle(o,d.act==='COUNTER'&&d.price?d.price:o.price);
+    if(d.act==='REFUSE')voice(o.s,`${me} just answered you about the ${o.item}, and it sounds like a no. The price is still $${o.price}. React to what they said in one line. The offer stays open until ${me} settles it, so do not say it is over and do not say it is agreed.`);else haggle(o,d.act==='COUNTER'&&d.price?d.price:o.price);
     return true;
   }
   if(d.act==='BUY'){
@@ -1773,9 +1777,14 @@ function dealStrip(c){
   if(!o)return false;
   const cash=cashOf(g,0),n=o.s?g.players[o.s].name:'';
   c.append(el('p','offer',!o.s?T('outStrip')
-    :(o.t==='held'?`${n} wants $${o.price} for the ${o.item}. You have $${cash} in cash.`:o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+' Answer in the chat.'));
+    :(o.t==='held'?`${n} wants $${o.price} for the ${o.item}. You have $${cash} in cash.`:o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+(o.firm?` ${n} is happy with that price. Press the button to make it final.`:' Haggle in the chat. Nothing is final until you press a button.')));
   const waits=!(o.t==='sell'&&o.mid);
-  c.append(row('',...(o.beats?.length&&!o.auto?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
+  if(o.s){
+    const youPay=o.t==='buy'||o.t==='mine'||o.t==='held',yes=btn(`${youPay?'Buy':'Sell'} for $${o.price}`,()=>{const o=g.offer;if(!o||!pieceIn(o))return;toEnd=true;agree(o,o.price);step()},'primary');
+    yes.disabled=youPay&&cash<o.price||!!o.task&&!o.did;
+    c.append(row('',yes,btn('No deal',()=>{passDeal(true);toEnd=true;step()})));
+  }
+  c.append(row('',...(o.beats?.length&&!o.auto?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),...(o.s?[]:[btn('Sit out',()=>{passDeal();toEnd=true;step()})]),btn('Other options',()=>{o.buttons=true;step()})));
   return waits;
 }
 
@@ -1849,7 +1858,7 @@ function scene(g,i,why,off,brief){
     :`Your hidden cards: ${p.cards.map(cardText).join(' ')}. You privately think your hand is ${how}.${!M.family?'':p.aggr&&how==='weak'?' You have been raising anyway, so you are bluffing. Never say so outright, but let it show as much as your nature and poker face would.':p.aggr&&how!=='so-so'?' You have been raising because you mean it.':''}`;
   // mark where each hand began, so nobody mistakes talk about an earlier hand for this one
   const from=g.log.indexOf(g.log.filter(told).slice(-16)[0]),lines=from<0?[]:g.log.slice(from).filter(l=>told(l)||l[1]==='head').map(l=>l[1]==='head'?`(${l[0].match(/^Hand \d+/)?.[0]||'A new hand'} begins)`:`${l[2]==='You'?me:l[2]}: ${l[0]}`);
-  const table=g.offer?.item?`On the table right now: ${offerText(g.offer)}. Nothing is agreed.`:'';
+  const table=g.offer?.item?`On the table right now: ${offerText(g.offer)}. ${g.offer.firm?'That price suits both, but nothing has changed hands yet.':'Nothing is agreed.'}`:'';
   // Away from the game, only the talk matters.
   if(off)return [`It is hand ${g.hand} of a relaxed evening.${p.stack?'':T('offOut',{left:outfit(g,i)})}`,table,lines.length?`Recent talk:\n${lines.join('\n')}`:'',`${why} ${brief?BRIEF():''} What do you say, ${p.name}?`].filter(Boolean).join('\n\n');
   return [
