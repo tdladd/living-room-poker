@@ -166,7 +166,7 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 <p id="aboutnote"></p></div>
 <label><span id="clotheslabel"></span><input name="clothes" maxlength="300" autocapitalize="off"></label>
 <label id="underrow"><span id="underlabel"></span><input name="under" maxlength="40" autocapitalize="off"></label>
-<button type="button" id="invent" hidden>Invent another character for me</button>
+<div id="invent" hidden><p>Invent another character for me:</p><div class="ends" style="margin-top:6px"><button type="button" data-g="man">Male</button><button type="button" data-g="woman">Female</button></div></div>
 <p id="setnote" role="status"></p>
 <div class="ends"><button type="button" id="togames">Save or open</button><button type="button" id="settest">Test connection</button><button type="button" id="relock">Lock the game</button><button class="primary" id="setgo">Start playing</button></div>
 </div></form>
@@ -627,7 +627,7 @@ function named(i,name){
   if(g.button===i&&g.hand)tag('d','D','Dealer');
   if(g.sb===i)tag('sb','SB','Small blind');
   if(g.bb===i)tag('bb','BB','Big blind');
-  if(i){const n=tint('button',name,name,'who');n.type='button';n.setAttribute('aria-label','About '+name);b.append(n)}else b.append(tint('span',name,name,'who'));return b;
+  if(i){const n=tint('button',name,name,'who');n.type='button';n.setAttribute('aria-label','About '+name);b.append(n)}else b.append(tint('span',name,`${cfg.name||BLANK.name} (you)`,'who'));return b;
 }
 // Fixed seats, clockwise round the table, with you nearest the buttons.
 const SEATS=[1,2,3,4,5,0];
@@ -1010,10 +1010,10 @@ function adopt(defs,names){
   if(!list.length||list.some((c,k)=>!c||c.name!==names[k]))return false;
   seatParty(list);return true;
 }
-async function inventPeople(n,you){
+async function inventPeople(n,you,gender){
   const out=[],taken=c=>out.some(o=>o.name===c.name||o.name[0]===c.name[0]&&out.length<3&&!you)||!you&&c.name===cfg.name||(cfg.met||[]).includes(c.name);
   for(let k=0;k<2&&out.length<n;k++){
-    const list=rolls(n-out.length,you);
+    const list=rolls(n-out.length,you);if(gender)list.forEach(r=>{r.gender=gender});
     const d=JSON.parse(await ask(partyPrompt(list,you),6000,K,null,.9,{schema:PARTY,time:75000}));
     (d.travelers||[]).slice(0,list.length).forEach((a,i)=>{const c=readTraveler({...a,...list[i]});if(c&&!taken(c)&&!out.some(o=>o.name===c.name))out.push(c)});
   }
@@ -1036,8 +1036,18 @@ async function newParty(facts){
   if(short)say(g,`${short===5?'No new travelers could be made up':'Some seats could not be filled with new travelers'}, so regulars of the inn sat down. ${why}`,'note');
   save();renderLog();waiting('');
 }
-async function newHero(){
-  const [c]=await inventPeople(1,true);if(!c)throw new ChatError('That one did not work out. Try again.');
+// The same button in a mode for adults: a player for the living room, in plain lines that any text model can write.
+async function newPlayer(gender){
+  const age=25+rnd(31),old=(cfg.met||[]).slice(-20);
+  const a=await ask([{role:'user',content:`Invent a character for someone to play at a friendly poker night at home: a ${age}-year-old ${gender}, an ordinary adult with a job and an interesting life. Not a real or famous person.${old.length?` Do not use these names: ${old.join(', ')}.`:''} Answer with exactly three lines and nothing else:\nNAME: one first name\nABOUT: two or three sentences in the third person on their looks, work and personality, without the name\nWEARING: five everyday things they have on, separated by commas, such as a watch, shoes, a sweater, a shirt and jeans`}],250);
+  const line=k=>text(a.match(new RegExp('^[\\s*]*'+k+'[\\s*]*:[\\s*]*(.+)$','im'))?.[1],600).replace(/\*/g,''),name=line('NAME').match(/^[\p{L}'’-]{2,20}/u)?.[0],about=line('ABOUT');
+  const clothes=line('WEARING').replace(/\.$/,'').split(',').map(t=>t.replace(/^\s*(and\s+)?((an?|the|his|her|their|some)\s+)?/i,'').trim().slice(0,40)).filter(Boolean).slice(0,6);
+  if(!name||NAMES.includes(name)||!about||clothes.length<3||unfit([about,...clothes].join('. ')))throw new ChatError('That one did not work out. Try again.');
+  cfg={...cfg,name,about:`${gender[0].toUpperCase()+gender.slice(1)}, ${age} years old. ${about}`,clothes:clothes.join(', '),under:gender==='man'?BLANK.under:'underwear',met:[...(cfg.met||[]),name].slice(-60)};saveCfg();
+}
+async function newHero(gender){
+  if(!M.family)return newPlayer(gender);
+  const [c]=await inventPeople(1,true,gender);if(!c)throw new ChatError('That one did not work out. Try again.');
   becomeHero(c);
 }
 const REGULARS=[
@@ -1930,7 +1940,7 @@ $('settings').onsubmit=e=>{
   $('settings').hidden=true;$('app').inert=false;
   if(!g){newParty();return}
   if(toGames){toGames=false;openGames()}
-  else renderLog();
+  else render();
 };
 let toGames=false;
 $('togames').onclick=()=>{toGames=true;$('settings').requestSubmit()};
@@ -1941,11 +1951,12 @@ $('settest').onclick=async()=>{
   catch(e){n.textContent=e instanceof ChatError?e.message:'The test failed.'}
   $('settest').disabled=false;
 };
-$('invent').onclick=async()=>{
-  const b=$('invent'),n=$('setnote'),f=$('settings');b.disabled=$('setgo').disabled=true;n.textContent='Thinking of someone new…';
-  try{await newHero();f.pname.value=cfg.name;f.about.value=cfg.about;f.clothes.value=cfg.clothes;n.textContent=g?.wear.some(w=>!w.of&&w.at)?'Your new things count from the next game, since one of your old ones has been sold.':''}
+$('invent').onclick=async e=>{
+  const gender=e.target.dataset.g;if(!gender)return;
+  const n=$('setnote'),f=$('settings'),off=v=>[...$('invent').querySelectorAll('button'),$('setgo')].forEach(b=>{b.disabled=v});off(true);n.textContent='Thinking of someone new…';
+  try{await newHero(gender);f.pname.value=cfg.name;f.about.value=cfg.about;f.clothes.value=cfg.clothes;f.under.value=cfg.under;n.textContent=g?.wear.some(w=>!w.of&&w.at)?'Your new things count from the next game, since one of your old ones has been sold.':''}
   catch(e){n.textContent=e instanceof ChatError?e.message:'That did not work. Try again.'}
-  b.disabled=$('setgo').disabled=false;
+  off(false);
 };
 $('gear').onclick=()=>openSettings(false);
 $('say').onsubmit=e=>{e.preventDefault();const t=$('line').value.trim();if(!t)return;$('line').value='';youSay(t)};
@@ -2182,7 +2193,7 @@ function useMode(p){
   document.title=M.title;document.body.classList.toggle('family',family);
   $('settitle').textContent=M.title;$('setlead').textContent=M.lead;$('aboutnote').textContent=M.labels.about;$('clotheslabel').textContent=M.labels.clothes;
   $('underrow').hidden=$('romancerow').hidden=!M.layers;$('underlabel').textContent=M.labels.under||'';$('romancelabel').textContent=M.labels.romance||'';
-  $('invent').hidden=!family;$('cwearhead').textContent=T('Wearing');$('gfresh').textContent=T('fresh');
+  $('invent').hidden=false;$('cwearhead').textContent=T('Wearing');$('gfresh').textContent=T('fresh');
 }
 async function start(p){
   useMode(p);
