@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://openrouter.ai https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://openrouter.ai https://api.anthropic.com wss://poker-table-relay.tdladd.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1d1718">
 <title>Poker night</title>
 <style>
@@ -2657,7 +2657,7 @@ function awayStrip(c){
 
 // -- the connection --
 // A small relay passes messages between the two browsers. The table code is made from the host's secret.
-const RELAY='';
+const RELAY='wss://poker-table-relay.tdladd.workers.dev';
 const ROOM='lrp-family-room',ACTIVE='lrp-family-table',SOLO='lrp-family-1',DUO='lrp-family-2',CODES='ABCDEFGHJKMNPQRSTVWXYZ2345678932';
 let ws=null,retry=0,redial=null,beat=null,seated='',asking=null,shareTimer=null,sentLog='',sentView='',room=null,inventions=0;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
