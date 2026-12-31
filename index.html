@@ -154,7 +154,7 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 <div id="potwear" hidden></div>
 <div id="log" aria-live="polite"></div>
 <div id="typing" aria-live="polite"></div>
-<form id="say"><button type="button" id="gear" aria-label="Settings">⚙︎</button><input id="line" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Say something" aria-label="Say something to the table"><button>Send</button></form>
+<form id="say"><button type="button" id="gear" aria-label="Settings">⚙︎</button><input id="line" maxlength="1500" autocomplete="off" enterkeyhint="send" placeholder="Say something" aria-label="Say something to the table"><button>Send</button></form>
 <div id="controls"></div>
 </div>
 <form id="settings" hidden autocomplete="off"><div>
@@ -2098,8 +2098,8 @@ function readGame(G,chars,player,int,str){
     const g={players,button:G.button,orbit:G.orbit,level:G.level,hand:G.hand,street:G.street,board:cards(G.board,5),deck:cards(G.deck,52),turn:G.turn,currentBet:G.currentBet,minRaise:G.minRaise,
       result:G.result?{show:!!G.result.show}:null,facts:player.facts,partner:NAMES.includes(G.partner)?G.partner:'',
       night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
-      unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],700)]),
-      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],700),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])]).filter(l=>l[1]!=='pic')};
+      unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],1500)]),
+      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],1500),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])]).filter(l=>l[1]!=='pic')};
     if(G.short)g.short=true;
     if(Array.isArray(G.sold))g.sold=G.sold.filter(i=>Number.isInteger(i)&&i>=0&&i<6).slice(0,6);
     if(G.hold)g.hold=true;
