@@ -115,6 +115,14 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 .family .seat{grid-template-columns:minmax(0,1fr) 56px 68px 90px}
 .family button:not(.primary,.who){background:#3c3f30}
 .family button.primary{background:var(--brass)}
+#victory{position:fixed;inset:0;overflow-y:auto;z-index:4;background:radial-gradient(circle at 50% 18%,#5a4a1f,var(--room) 62%);display:flex;padding:24px 16px}
+#victory>div{margin:auto;width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#victory h1{font:600 40px/1.1 var(--display);margin:0;color:var(--brass)}
+#victory p{margin:0;font-size:16px;line-height:1.5}
+#vitems{display:flex;flex-direction:column;gap:10px}
+#vitems div{border:1px solid var(--brass);border-radius:12px;background:#0005;padding:14px;font-size:14px;line-height:1.45}
+#vitems b{display:block;font:600 21px/1.25 var(--display);color:var(--ink)}
+#victory button{min-height:48px;font-size:15px}
 #gather{position:fixed;inset:0;background:var(--room);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 22px/1.35 var(--display);z-index:5}
 #lock{position:fixed;inset:0;overflow-y:auto;background:var(--room);padding:max(28px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px))}
 #lock>div{max-width:440px;margin:0 auto}
@@ -149,6 +157,7 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 <div id="madebox" hidden><button type="button" class="primary" id="usemade" style="width:100%">Use it on this device</button></div>
 <button class="primary" id="makego">Make the key file</button><button type="button" id="makeback">Back</button>
 </form></div></div>
+<div id="victory" hidden role="dialog" aria-labelledby="vtitle"><div><h1 id="vtitle">Mission complete!</h1><p id="vtext"></p><div id="vitems"></div><p id="vsum"></p><button type="button" class="primary" id="vkeep">Keep playing</button><button type="button" id="vnew">Save / new game</button></div></div>
 <div id="gather" role="status" hidden><span id="gathertext"></span></div>
 <div id="app" hidden>
 <div class="seats" id="seats"></div>
@@ -726,9 +735,6 @@ function controls(){
   }
   if(g.street==='idle'){
     const left=g.players.filter(p=>p.stack>0);
-    if(g.won&&!g.wonSeen&&left.length>1){
-      c.append(el('p','offer','Mission complete. You win the night!'),row('',btn('Keep playing',()=>{g.wonSeen=true;save();controls()}),btn('Start a new game',()=>openGames(),'primary')));return;
-    }
     if(left.length<2){
       c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${CAST.find(c=>c.name===p.name)?.child?'':TOLERANCE[p.tolerance]+' alcohol tolerance, '}${CHATTY[p.chatty]}`).join('; ')}.${M.family?g.quests.map((l,i)=>i&&l.length?` ${ownerOf(i)}'s mission was ${ownerOf(l[0].of)}'s ${l[0].item}.`:'').join(''):''}`),row('',...rejoin(),btn('Start a new game',()=>openGames(),'primary')));
     }else{
@@ -773,7 +779,7 @@ function controls(){
 }
 function proceed(){g.hold=false;toEnd=true;if(g.street!=='idle'&&g.turn<0)dealStreet(g);step()}
 function step(){
-  clearTimeout(timer);brief();market(g);checkQuests();remark();save();render();pump();drift();
+  clearTimeout(timer);brief();market(g);checkQuests();remark();save();render();pump();drift();if(M.family)showVictory();
   if(g.street!=='idle'&&g.turn>0&&!g.offer&&!g.hold){
     // give a comment on the last move a moment to arrive before the next one
     let held=0;const move=()=>{if(busy&&!document.hidden&&held++<15){timer=setTimeout(move,150);return}if(!sellMidHand(g,g.turn)){const d=decide(g,g.turn);act(g,d[0],d[1],flair(g,g.turn,d))}step()};
@@ -877,6 +883,16 @@ function brief(){
   say(g,`Your mission this game is to acquire ${both(g.quests[0].map(q=>`the ${q.item} from ${ownerOf(q.of)}`))}. ${g.quests[0].length>1?'Hold both at once':'Get it'} and you win the night.`,'mission'); // only you know, so characters are never told
   say(g,'Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. And watch out: others here may have missions of their own.','note');toEnd=true;
 }
+function showVictory(){
+  if(!g.won||g.wonSeen||!$('victory').hidden)return;
+  $('vtext').textContent=`${cfg.name||BLANK.name} set out for ${g.quests[0].length>1?'two treasures':'a treasure'} and won the night.`;
+  $('vitems').replaceChildren(...g.quests[0].map(q=>{const w=questItem(q),d=el('div');d.append(el('b','',`${ownerOf(q.of)}'s ${q.item}`),el('span','',w?taleOf(w):''));return d}));
+  $('vsum').textContent=coin(`It took ${g.hand} ${g.hand===1?'hand':'hands'}, and you have $${g.players[0].stack} to your name.`);
+  closeCard();$('victory').hidden=false;$('app').inert=true;$('vkeep').focus({preventScroll:true});
+}
+function leaveVictory(){g.wonSeen=true;$('victory').hidden=true;$('app').inert=false;save()}
+$('vkeep').onclick=()=>{leaveVictory();toEnd=true;step()};
+$('vnew').onclick=()=>{leaveVictory();render();openGames()};
 function checkQuests(){
   if(!M.family)return;
   g.quests.forEach((l,i)=>{
@@ -1548,7 +1564,7 @@ function joke(){
   queue.push({i:speaker([]),off:true,keep:true,brief:true,why:T('gag',{what:third(what)})});
 }
 const pieceIn=o=>o.t==='held'?g.wear.find(w=>w.item===o.item&&w.of===o.of&&w.at===o.s):g.wear.find(w=>w.item===o.item&&w.of===(o.t==='sell'||o.t==='mine'?0:o.s));
-function snapshot(){return JSON.stringify({wear:g.wear,stacks:g.players.map(p=>p.stack),quit:g.players.map(p=>!!p.quit)})}
+function snapshot(){return JSON.stringify({wear:g.wear,stacks:g.players.map(p=>p.stack),quit:g.players.map(p=>!!p.quit),done:g.done,won:g.won})}
 const moment=()=>[g.hand,g.street,g.turn,pot(g),g.wear.map(w=>w.at).join('')].join('|');
 function agree(o,price){
   const me=cfg.name||BLANK.name,w=pieceIn(o),before=snapshot(),n=g.players[o.s].name,left=()=>outfit(g,o.s);
@@ -1562,7 +1578,7 @@ function agree(o,price){
 }
 function undoDeal(){
   const u=g.undo;if(!u||u.at!==moment())return;
-  const b=JSON.parse(u.was);g.wear=b.wear;g.players.forEach((p,i)=>{p.stack=b.stacks[i];p.quit=b.quit[i]});
+  const b=JSON.parse(u.was);g.wear=b.wear;g.players.forEach((p,i)=>{p.stack=b.stacks[i];p.quit=b.quit[i]});if(b.done){g.done=b.done;g.won=!!b.won;if(!g.won)g.wonSeen=false}
   g.undo=null;queue=queue.filter(j=>!j.mine);say(g,'You undo the deal, and everything goes back.','note');toEnd=true;
   if(g.street==='idle'&&!g.players[0].stack)g.offer={t:'sell',said:true};
   step();
