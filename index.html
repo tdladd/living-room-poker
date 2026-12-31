@@ -46,6 +46,7 @@ button:disabled{opacity:.4}
 button[aria-pressed=true]{outline:2px solid var(--brass);background:#6a4d2a}
 #log .deed{opacity:.75}
 #log .sale{color:#e8d3b0}
+#log .quest,#log .mission{color:var(--brass);font-weight:600}
 .offer{margin:2px 0;font-size:14px;line-height:1.35}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .offers button{min-height:28px;padding-block:3px}
@@ -172,7 +173,7 @@ body.family{--room:#171c17;--couch:#2c3a2c;--chair:#4b3a22;--felt:#3a4a2a;--bras
 </div></form>
 <form id="card" hidden autocomplete="off" role="dialog" aria-labelledby="cname"><div>
 <h2 id="cname"></h2><p id="cbasic"></p><p id="cstats"></p>
-<dl><div id="clook"><dt>Looks</dt><dd id="clooks"></dd></div><dt id="cwearhead"></dt><dd id="cwears"></dd><div id="csold"><dt>Sold</dt><dd id="csoldlist"></dd></div><div id="cheld"><dt>Holding</dt><dd id="cheldlist"></dd></div><div id="cbond"><dt id="cbondhead"></dt><dd id="cbondlist"></dd></div><dt>What you know</dt><dd id="cstory"></dd><div id="cfacts"><dt>What has come out</dt><dd id="cfactlist"></dd></div></dl>
+<dl><div id="cquest" hidden><dt>Your mission</dt><dd id="cquestlist"></dd></div><div id="clook"><dt>Looks</dt><dd id="clooks"></dd></div><dt id="cwearhead"></dt><dd id="cwears"></dd><div id="csold"><dt>Sold</dt><dd id="csoldlist"></dd></div><div id="cheld"><dt>Holding</dt><dd id="cheldlist"></dd></div><div id="cbond"><dt id="cbondhead"></dt><dd id="cbondlist"></dd></div><dt>What you know</dt><dd id="cstory"></dd><div id="cfacts"><dt>What has come out</dt><dd id="cfactlist"></dd></div></dl>
 <div id="ctierow"><label>Rewrite what they are to you<input id="ctie" maxlength="80" placeholder="Leave empty to keep it"></label>
 <small id="ctienote"></small></div>
 <button class="primary" id="cdone">Done</button>
@@ -699,8 +700,11 @@ function controls(){
   }
   if(g.street==='idle'){
     const left=g.players.filter(p=>p.stack>0);
+    if(g.won&&!g.wonSeen&&left.length>1){
+      c.append(el('p','offer','Mission complete. You win the night!'),row('',btn('Keep playing',()=>{g.wonSeen=true;save();controls()}),btn('Start a new game',()=>openGames(),'primary')));return;
+    }
     if(left.length<2){
-      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${CAST.find(c=>c.name===p.name)?.child?'':TOLERANCE[p.tolerance]+' alcohol tolerance, '}${CHATTY[p.chatty]}`).join('; ')}.`),row('',...rejoin(),btn('Start a new game',()=>openGames(),'primary')));
+      c.append(el('div','',`${left[0].name} ${left[0].name==='You'?'win':'wins'} the night. Their secrets: ${g.players.slice(1).map(p=>`${p.name}: ${p.skill}, ${RISK[p.risk??2]}, poker face ${p.face}, ${CAST.find(c=>c.name===p.name)?.child?'':TOLERANCE[p.tolerance]+' alcohol tolerance, '}${CHATTY[p.chatty]}`).join('; ')}.${M.family?g.quests.map((l,i)=>i&&l.length?` ${ownerOf(i)}'s mission was ${ownerOf(l[0].of)}'s ${l[0].item}.`:'').join(''):''}`),row('',...rejoin(),btn('Start a new game',()=>openGames(),'primary')));
     }else{
       cashTip(c);const back=rejoin();if(back.length)c.append(row('',...back));
       const again=btn('Save / new',()=>openGames());
@@ -743,7 +747,7 @@ function controls(){
 }
 function proceed(){g.hold=false;toEnd=true;if(g.street!=='idle'&&g.turn<0)dealStreet(g);step()}
 function step(){
-  clearTimeout(timer);market(g);remark();save();render();pump();drift();
+  clearTimeout(timer);brief();market(g);checkQuests();remark();save();render();pump();drift();
   if(g.street!=='idle'&&g.turn>0&&!g.offer&&!g.hold){
     // give a comment on the last move a moment to arrive before the next one
     let held=0;const move=()=>{if(busy&&!document.hidden&&held++<15){timer=setTimeout(move,150);return}if(!sellMidHand(g,g.turn)){const d=decide(g,g.turn);act(g,d[0],d[1],flair(g,g.turn,d))}step()};
@@ -819,6 +823,62 @@ function nature(g,tell){
     if(tell&&d>(p.merry||0))say(g,`${p.name} is looking ${MERRY[d]}.`);
     p.merry=d;
   }
+}
+// ---- missions, in family mode ----
+// g.quests[seat] lists the things that person has set out to get, as {of, item}. You have two, from two different people.
+// Holding both at once wins you the night. Some of the others have a secret one.
+const wants=(i,w)=>!!g.quests?.[i]?.some(q=>q.of===w.of&&q.item===w.item);
+const treasure=w=>wants(0,w); // something your mission is about: dearer, and sold last
+const questItem=q=>g.wear.find(w=>w.of===q.of&&w.item===q.item);
+const ownerOf=i=>i?g.players[i].name:cfg.name||BLANK.name;
+const taleOf=w=>w.of?CAST.find(c=>c.name===g.players[w.of].name)?.items.find(x=>x.item===w.item)?.tale||'':cfg.tales?.[w.item]?.[1]||'';
+const both=l=>l.join(' and ');
+function makeQuests(g){
+  // the grandest things first, and rather ones that are still with their owner
+  const best=l=>shuffle(l).sort((a,b)=>RANK[b.worth]-RANK[a.worth]||(a.at!==a.of)-(b.at!==b.of))[0],as=w=>({of:w.of,item:w.item}),out=[[],[],[],[],[],[]];
+  for(const i of shuffle([1,2,3,4,5])){const w=best(g.wear.filter(w=>w.of===i&&w.at));if(w&&out[0].length<2)out[0].push(as(w))}
+  shuffle([1,2,3,4,5]).slice(0,3).forEach((i,k)=>{
+    const l=g.wear.filter(w=>w.of!==i&&w.at!==i),yours=l.filter(w=>!w.of),w=!k&&yours.length?pick(yours):pick(l.filter(w=>w.of&&w.worth==='major'))||pick(l);
+    if(w)out[i].push(as(w));
+  });
+  return out;
+}
+// Announces the mission once per game. A game that was already going gets one the next time it is opened.
+function brief(){
+  if(!M.family||g.quests)return;
+  g.quests=makeQuests(g);g.done=[];
+  if(!g.quests[0].length)return;
+  say(g,`Your mission this game is to acquire ${both(g.quests[0].map(q=>`the ${q.item} from ${ownerOf(q.of)}`))}. ${g.quests[0].length>1?'Hold both at once':'Get it'} and you win the night.`,'mission'); // only you know, so characters are never told
+  say(g,'Win their gold until they have to sell, then ask for it by name. If someone else gets it first, you can bargain with them between hands. And watch out: others here may have missions of their own.','note');toEnd=true;
+}
+function checkQuests(){
+  if(!M.family)return;
+  g.quests.forEach((l,i)=>{
+    if(!l.length||g.done.includes(i)||!l.every(q=>{const w=questItem(q);return w&&w.at===i&&!w.pot}))return;
+    g.done.push(i);const what=both(l.map(q=>q.of?`${ownerOf(q.of)}'s ${q.item}`:`your ${q.item}`));
+    say(g,i?`${ownerOf(i)} completes a secret mission: to get ${what}.`:`You complete your mission and win the night: ${what} ${l.length>1?'are':'is'} yours!`,'quest');toEnd=true;
+    if(!i)g.won=true;
+  });
+}
+// What a character knows about missions: their own, and that a treasure of theirs is dear to them. Never anyone else's.
+function questTalk(p){
+  const i=g.players.indexOf(p),out=[];
+  for(const q of g.quests?.[i]||[]){const w=questItem(q);if(!w)continue;
+    out.push(w.at===i?`You came here to get ${ownerOf(q.of)}'s ${q.item}, and now you have it. You are delighted and would hate to lose it.`
+      :`You have a secret mission tonight: to get ${ownerOf(q.of)}'s ${q.item}. ${w.at===q.of?'':`${ownerOf(w.at)} has it now. `}${taleOf(w)} Steer the talk toward it now and then, ask about it or drop a hint, but admit the mission only to someone who has earned your trust.`)}
+  for(const w of g.wear.filter(w=>w.of===i&&treasure(w)))out.push(w.at===i?`Your ${w.item} is your greatest treasure. You would part with it last of all, and you are proud to tell its story.`:`You lost your greatest treasure, the ${w.item}, and it stings.`);
+  return out.join(' ');
+}
+// Something won from one person can be bought from whoever has it now. The price goes over what it counts for as gold.
+function offerHeld(w,bid){
+  const me=cfg.name||BLANK.name,s=w.at;
+  if(wants(s,w)){voice(s,`${me} wants to buy ${ownerOf(w.of)}'s ${w.item} from you. It is the very thing you came for, so you will not sell it for any price. ${me} would have to win it from you. Turn them down, and let slip how much it means to you.`);return}
+  g.offer={t:'held',s,of:w.of,item:w.item,price:tens(w.value*1.4),floor:tens(w.value*1.15),said:true};
+  if(bid)haggle(g.offer,bid);else voice(s,`${me} wants to buy ${ownerOf(w.of)}'s ${w.item}, which you have now. Your price is $${g.offer.price}; say that number, like a trader who knows what it is worth. Nothing is agreed yet.`);
+}
+function buyHeld(w,price){
+  const from=w.at;g.players[0].stack+=w.value-price;g.players[from].stack+=price-w.value;w.at=0;
+  say(g,`${ownerOf(from)} sells you ${ownerOf(w.of)}'s ${w.item} for $${price}. It counts as $${w.value} in your stack.`,'sale');
 }
 // How someone stands up to being needled about their cards.
 function underPressure(p){
@@ -1020,7 +1080,7 @@ const PARTY={type:'object',additionalProperties:false,required:['travelers'],pro
 function partyPrompt(list,you){
   const old=(cfg.met||[]).slice(-40);
   return [{role:'system',content:`You invent characters for a family card game set in Tolkien's Middle-earth, late in the Third Age. Children play it, so nothing sexual or romantic, no gore and no cruelty; danger, war, dark lords and mystery are welcome. Every character must be your own invention. Names should sound right for their people, in Tolkien's style, but must never be a name of a character from his books or the films, and the backstory must not retell one of his stories. Light references to his places, peoples and great names are good.`},
-    {role:'user',content:`Invent ${list.length} ${you?'character for the player to play':'very different characters who meet at an inn'}, in this order. The dice have already decided these things:\n${list.map((r,k)=>`${k+1}. ${r.people}, ${r.child?`a child (${r.gender==='woman'?'girl':'boy'})`:r.gender}, ${r.age} years old${r.calling?`, ${r.calling}`:''}. Story idea: ${r.hook}. Out of 18: ${STATS.map(s=>s+' '+r.stats[s]).join(', ')}.`).join('\n')}\n\nFor each one write:\nname: one first name, 3 to 11 plain letters, no spaces or accents. All different, with different first letters.\nbyname: a family name, title or home, such as "Burrowell of Stock" or "son of Harn". No first name in it.\nlooks: one or two sentences on face, build and dress. Let the dice show. Mention at least one of their items being worn or carried.\nstory: two sentences everyone at the table could know, in the third person, without a name at the start.\nsecret: one or two sentences, in the third person, that others would love to find out. Use the story idea for the story, the secret or both.\nvoice: a few words on how they talk.\nitems: exactly three things they own and would hate to sell, such as a notched sword, a mithril mail shirt, a ring with an inscription or a battered cloak. Vary them widely between characters. item is 2 to 5 words with no comma, worth is minor, standard or major, and tale is one sentence on its history or a rumor about it.${you?'\nKeep the story open enough for a player to make it their own.':''}${old.length?`\n\nDo not use these names again: ${old.join(', ')}.`:''}`}];
+    {role:'user',content:`Invent ${list.length} ${you?'character for the player to play':'very different characters who meet at an inn'}, in this order. The dice have already decided these things:\n${list.map((r,k)=>`${k+1}. ${r.people}, ${r.child?`a child (${r.gender==='woman'?'girl':'boy'})`:r.gender}, ${r.age} years old${r.calling?`, ${r.calling}`:''}. Story idea: ${r.hook}. Out of 18: ${STATS.map(s=>s+' '+r.stats[s]).join(', ')}.`).join('\n')}\n\nFor each one write:\nname: one first name, 3 to 11 plain letters, no spaces or accents. All different, with different first letters.\nbyname: a family name, title or home, such as "Burrowell of Stock" or "son of Harn". No first name in it.\nlooks: one or two sentences on face, build and dress. Let the dice show. Mention at least one of their items being worn or carried.\nstory: two sentences everyone at the table could know, in the third person, without a name at the start.\nsecret: one or two sentences, in the third person, that others would love to find out. Use the story idea for the story, the secret or both.\nvoice: a few words on how they talk.\nitems: exactly three things they own and would hate to sell. The first is a treasure with a legend, the kind a quest is made for, such as a lesser ring of power, the horn of a lost king or a cloak that hides its wearer, and its worth is major. The other two are humbler, such as a notched sword, a carved pipe or a battered cloak. Vary them widely between characters. item is 2 to 5 words with no comma, worth is minor, standard or major, and tale is one sentence on its history or a rumor about it.${you?'\nKeep the story open enough for a player to make it their own.':''}${old.length?`\n\nDo not use these names again: ${old.join(', ')}.`:''}`}];
 }
 // Checks one invented or saved person and builds the entry the game uses. Returns null if anything is off.
 function readTraveler(a){
@@ -1156,18 +1216,18 @@ function passOn(g,w){
 }
 // The least important piece goes first.
 const RANK={minor:0,standard:1,major:2};
-const nextToSell=(g,i)=>shuffle(sellable(g,i).slice()).sort((a,b)=>RANK[a.worth]-RANK[b.worth])[0];
-const askFor=w=>w.worth==='major'?tens(300+rnd(16)*10):300;
+const nextToSell=(g,i)=>shuffle(sellable(g,i).slice()).sort((a,b)=>RANK[a.worth]-RANK[b.worth]+9*(treasure(a)-treasure(b)))[0];
+const askFor=w=>treasure(w)?tens(450+rnd(16)*10):w.worth==='major'?tens(300+rnd(16)*10):300;
 // Now and then a character bets with a piece they hold, just for fun.
 function flair(g,i,[type,to]){
   const L=legal(g,i),n=type==='raise'?Math.max(L.minTo,Math.min(L.maxTo,to))-g.players[i].bet:type==='call'?L.toCall:0;
-  const w=shuffle(held(g,i).filter(w=>w.value<=n&&n<=w.value+cashOf(g,i)))[0];
+  const w=shuffle(held(g,i).filter(w=>!wants(i,w)&&w.value<=n&&n<=w.value+cashOf(g,i)))[0];
   return w&&Math.random()<.45?[w]:undefined;
 }
 function visit(g,job){
   const p=g.players[job.s];
   if(job.t==='pass'){
-    const w=held(g,job.s).sort((a,b)=>a.value-b.value)[0];
+    const w=held(g,job.s).sort((a,b)=>wants(job.s,a)-wants(job.s,b)||a.value-b.value)[0];
     if(w&&cashOf(g,job.s)<20*blinds(g)[1])passOn(g,w);
     return;
   }
@@ -1195,7 +1255,7 @@ function others(g,w,ask){
     return;
   }
   const rich=n=>shuffle([1,2,3,4,5].filter(i=>i!==w.of&&cashOf(g,i)>=n)),low=tens(ask*(w.worth==='minor'?.5:.7)+rnd(5)*10);
-  const a=rich(ask+2*blinds(g)[1]).find(()=>Math.random()<.8),b=a||rich(low)[0];
+  const a=rich(ask+2*blinds(g)[1]).find(()=>Math.random()<.8),b=rich(low).find(i=>wants(i,w))||a||rich(low)[0];
   if(b){const price=a&&w.worth!=='minor'?ask:low;if(chatOn())dealScene(g,w.of,b,w,price);else sale(g,w,b,price)}
   else if(!g.players[w.of].asked){g.players[w.of].asked=true;say(g,`${g.players[w.of].name} offers the ${w.item}, but nobody buys.`,'sale')}
 }
@@ -1252,9 +1312,9 @@ function dealScene(g,s,b,w,price){
 }
 function firstBust(g,s){
   const items=sellable(g,s).filter(w=>!w.last);if(!items.length)return false;
-  const w=pick(items),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
+  const plain=items.filter(w=>!treasure(w)),w=pick(plain.length?plain:items),ask=askFor(w),won=beaten().filter(i=>i!==s&&i>=0);
   const rich=[1,2,3,4,5].filter(i=>i!==s&&cashOf(g,i)>=50).sort((a,b)=>cashOf(g,b)-cashOf(g,a));
-  const youBuy=s&&(won.includes(0)||g.several&&g.dealt!==g.hand)&& /* with several out at once, you are asked first */ cashOf(g,0)>=tens(ask*.7),b=youBuy?0:won.find(i=>i&&rich.includes(i))??rich[0];
+  const youBuy=s&&(won.includes(0)||g.several&&g.dealt!==g.hand)&& /* with several out at once, you are asked first */ cashOf(g,0)>=tens(ask*.7),b=youBuy?0:rich.find(i=>wants(i,w))??won.find(i=>i&&rich.includes(i))??rich[0];
   if(b===undefined)return false;
   dealScene(g,s,b,w,youBuy?ask:Math.min(cashOf(g,b),ask));return true;
 }
@@ -1351,6 +1411,9 @@ function offerCard(c){
     grid(...(me>=o.price?[btn(`Buy for $${o.price}`,()=>{sale(g,w,0,o.price);answered()},'primary')]:[]),
       btn(`Offer $${low}`,()=>{if(Math.random()<{minor:.8,standard:.5,major:.25}[w.worth])sale(g,w,0,low);else{say(g,`${n} turns down your $${low}.`,'sale');others(g,w,o.price)}answered()}),
       btn('No thanks',()=>{others(g,w,o.price);answered()}));
+  }else if(o.t==='held'){
+    text(`${n} wants $${o.price} for ${ownerOf(o.of)}'s ${o.item}. You have $${me} in cash.`);
+    grid(...(me>=o.price?[btn(`Pay $${o.price}`,()=>{const w=pieceIn(o);if(w)buyHeld(w,o.price);answered()},'primary')]:[]),btn('No thanks',answered));
   }else if(o.t==='back'){
     const w=find();
     text(`${n} would like the ${o.item} back and offers $${o.price}. It counts as $${w.value} in your stack.`);
@@ -1435,7 +1498,7 @@ function parseRead(a){
   const [,who='',item='',price='']=m[2].split('|').map(x=>x.trim());
   return {act:m[1],who:g.players.findIndex((p,i)=>i&&hail(who,p.name)),item,price:amountIn(price)||0};
 }
-const offerText=o=>{const me=cfg.name||BLANK.name,n=g.players[o.s].name;if(o.t==='scene')return `${g.players[o.b].name} wants ${n}'s ${o.item} for $${o.price}`;return o.t==='buy'?`${n} would sell ${me} the ${o.item} for $${o.price}`:o.t==='sell'?`${n} would buy ${me}'s ${o.item} for $${o.price}`:o.t==='back'?`${n} would buy back their own ${o.item} from ${me} for $${o.price}`:`${n} would give ${me} back the ${o.item} for $${o.price}`};
+const offerText=o=>{const me=cfg.name||BLANK.name,n=g.players[o.s].name;if(o.t==='scene')return `${g.players[o.b].name} wants ${n}'s ${o.item} for $${o.price}`;return o.t==='buy'||o.t==='held'?`${n} would sell ${me} the ${o.item} for $${o.price}`:o.t==='sell'?`${n} would buy ${me}'s ${o.item} for $${o.price}`:o.t==='back'?`${n} would buy back their own ${o.item} from ${me} for $${o.price}`:`${n} would give ${me} back the ${o.item} for $${o.price}`};
 
 // Has a character say something about a deal. The outcome is already decided, and they are told to match it.
 function voice(i,what,to){queue.push({i,mine:true,off:true,why:`${what} ${FLIRT(to||cfg.name||BLANK.name)}`})}
@@ -1458,13 +1521,14 @@ function joke(){
   if(queue.length)return;
   queue.push({i:speaker([]),off:true,keep:true,brief:true,why:T('gag',{what:third(what)})});
 }
-const pieceIn=o=>g.wear.find(w=>w.item===o.item&&w.of===(o.t==='sell'||o.t==='mine'?0:o.s));
+const pieceIn=o=>o.t==='held'?g.wear.find(w=>w.item===o.item&&w.of===o.of&&w.at===o.s):g.wear.find(w=>w.item===o.item&&w.of===(o.t==='sell'||o.t==='mine'?0:o.s));
 function snapshot(){return JSON.stringify({wear:g.wear,stacks:g.players.map(p=>p.stack),quit:g.players.map(p=>!!p.quit)})}
 const moment=()=>[g.hand,g.street,g.turn,pot(g),g.wear.map(w=>w.at).join('')].join('|');
 function agree(o,price){
   const me=cfg.name||BLANK.name,w=pieceIn(o),before=snapshot(),n=g.players[o.s].name,left=()=>outfit(g,o.s);
   g.offer=null;g.players[0].quit=false;
   if(o.t==='buy'){g.players[o.s].quit=false;sale(g,w,0,price);voice(o.s,T('sold',{me,item:o.item,price,left:left()}))}
+  if(o.t==='held'){buyHeld(w,price);voice(o.s,`You and ${me} just agreed: you sold ${me} ${ownerOf(o.of)}'s ${o.item} for $${price}, and you are handing it over now.`)}
   if(o.t==='sell'){sale(g,w,o.s,price);voice(o.s,T('bought',{me,item:o.item,price,left:outfit(g,0)}))}
   if(o.t==='back'){buyBack(g,w,price);voice(o.s,T('again',{me,item:o.item,price}))}
   if(o.t==='mine'){buyBack(g,w,price);voice(o.s,`You and ${me} just agreed: you gave ${me} back their ${o.item} for $${price}.${o.task?` Before that, ${me} did what you asked: ${o.task}. React to how that went.`:''}`)}
@@ -1479,7 +1543,7 @@ function undoDeal(){
 }
 // You named a price. Agree, move toward you, or walk away.
 function haggle(o,n){
-  const me=cfg.name||BLANK.name,youPay=o.t==='buy'||o.t==='mine',cash=cashOf(g,youPay?0:o.s);
+  const me=cfg.name||BLANK.name,youPay=o.t==='buy'||o.t==='mine'||o.t==='held',cash=cashOf(g,youPay?0:o.s);
   if(youPay&&n>cash){voice(o.s,`${me} offered $${n} for the ${o.item}, but only has $${cash} in cash. Tease them about it. Nothing is sold yet.`);return}
   if(o.task&&!o.did){voice(o.s,`${me} wants the ${o.item} back. Your price is $${o.price}, and first they have to ${o.task}. They have not done it yet, so remind them.`);return}
   const good=youPay?n>=o.price:n<=o.price,near=youPay?n>=o.floor:n<=o.max;
@@ -1514,7 +1578,9 @@ function carryOut(d,t){
   if(d.act==='BUY'){
     // the same piece or person as the offer on the table: keep haggling
     if(o?.t==='buy'&&(who===o.s||who<1)&&(!d.item||mentions(d.item,{item:o.item})||!find(w=>theirsTo(w,o.s)))){if(d.price)haggle(o,d.price);else voice(o.s,`${me} asks about your ${o.item}. Your price is $${o.price}; say that number. Nothing is agreed yet.`);return true}
-    let w=find(w=>w.of&&theirsTo(w,w.of)&&(who<1||w.of===who));const s=w?w.of:who;
+    let w=find(w=>w.of&&theirsTo(w,w.of)&&(who<1||w.of===who));
+    const away=M.family&&!w&&g.street==='idle'&&g.players[0].stack&&find(w=>w.of&&w.at&&w.at!==w.of&&!w.pot);if(away){if(g.offer)passDeal();if(!g.offer)offerHeld(away,d.price);return true}
+    const s=w?w.of:who;
     if(s<1)return false;
     const p=g.players[s];
     if(!mayNow(s)){voice(s,T('wantBuy',{me,item:w?`your ${w.item}`:T('something'),for:d.price?` for $${d.price}`:'',state:g.street==='idle'?'still have chips, so you are':'are'}));return true}
@@ -1531,9 +1597,9 @@ function carryOut(d,t){
     const w=find(w=>theirsTo(w,0)),can=sellable(g,0);
     if(!mayNow(0)){const s=who>0?who:speaker([]);voice(s,T('eager',{me}));return true}
     if(!w||!can.includes(w)){const s=who>0?who:speaker([]);voice(s,`${me} offers to sell something. Ask which piece it will be: ${can.map(x=>x.item).join(', ')}. Nothing is agreed yet.`);return true}
-    const j=pickBuyer(who,50);
+    const j=d.who<1&&named<1&&[1,2,3,4,5].find(i=>wants(i,w)&&cashOf(g,i)>=50&&(g.street==='idle'||g.players[i].folded))||pickBuyer(who,50);
     if(!j){say(g,'Nobody has the cash to buy anything right now.','note');return true}
-    const base={minor:200,standard:300,major:380}[w.worth],bid=Math.min(cashOf(g,j),tens(base*(.75+Math.random()*.3)));
+    const base={minor:200,standard:300,major:380}[w.worth],bid=Math.min(cashOf(g,j),tens(base*(.75+Math.random()*.3)*(wants(j,w)?1.4:1)));
     g.offer={t:'sell',s:j,item:w.item,price:bid,max:Math.min(cashOf(g,j),tens(bid*1.3)),mid:g.street!=='idle',said:true};
     if(d.price)haggle(g.offer,d.price);else voice(j,`${me} offers to sell you their ${w.item}. You would pay $${bid}; say that number. Nothing is agreed yet.`);
     return true;
@@ -1583,7 +1649,7 @@ function dealStrip(c){
   if(!o)return false;
   const cash=cashOf(g,0),n=o.s?g.players[o.s].name:'';
   c.append(el('p','offer',!o.s?T('outStrip')
-    :(o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+' Answer in the chat.'));
+    :(o.t==='held'?`${n} wants $${o.price} for the ${o.item}. You have $${cash} in cash.`:o.t==='buy'?`${n}'s ${o.item} is on offer for $${o.price}. You have $${cash} in cash.`:o.t==='sell'?`${n} offers $${o.price} for your ${o.item}.`:o.t==='back'?`${n} offers $${o.price} to get the ${o.item} back.`:`${n} wants $${o.price} for your ${o.item}${o.task&&!o.did?`, and you have to ${o.task}`:''}. You have $${cash} in cash.`)+' Answer in the chat.'));
   const waits=!(o.t==='sell'&&o.mid);
   c.append(row('',...(o.beats?.length&&!o.auto?[btn('Continue',()=>{toEnd=true;nextBeat();save();controls()},'primary')]:[]),btn(!o.s?'Sit out':o.t==='sell'?'Drop it':'Pass',()=>{passDeal();toEnd=true;step()}),btn('Use buttons',()=>{o.buttons=true;step()})));
   return waits;
@@ -1633,6 +1699,7 @@ function persona(g,p,confess){
     T('manner',{voice:s.voice}),
     `How you handle your poker face: ${FACES[p.face]}`,
     M.family?underPressure(p):'',
+    M.family?questTalk(p):'',
     T('drunk'+drunk(p)),
     `${T('also')}\n${others.join('\n')}\n- ${me}. ${cfg.about} ${T('Wearing')}: ${outfit(g,0)}.${lost(0)}${myTales()}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
     between(bondOf(p.name,'You'),p.name,'You')?`Between you and ${me}: ${between(bondOf(p.name,'You'),p.name,'You')}`:T('strangers',{me}),
@@ -1665,7 +1732,7 @@ function scene(g,i,why,off,brief){
     `Chips: ${g.players.map(o=>`${nm(o)} ${o.stack?'$'+o.stack:on&&!o.folded?'all in':'out'}${on&&o.folded&&o.stack?' (folded)':''}`).join(', ')}.`,
     g.recent.length?`Results of the last hands: ${g.recent.join(' ')}`:'',
     g.night.length?`Earlier tonight: ${g.night.join(' ')}`:'',
-    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>!['chat','fact','note'].includes(l[1])).slice(-16).map(l=>third(l[0])).join(' ')}`,
+    `This hand so far: ${g.log.slice(g.log.findLastIndex(l=>l[1]==='head')).filter(l=>!['chat','fact','note','mission'].includes(l[1])).slice(-16).map(l=>third(l[0])).join(' ')}`,
     own,
     table,
     lines.length?`Recent talk:\n${lines.join('\n')}`:'Nobody has said anything yet.',
@@ -1862,7 +1929,7 @@ function remark(){
 }
 // How likely each kind of moment is to draw a comment at the normal setting.
 function odds([t,c]){
-  return / out of (chips|gold)\.$/.test(t)?1:c==='sale'?.96:/ all in\.$/.test(t)?.95:c==='win'?.7:c==='raise'?.4:/ folds?\.$/.test(t)?.16:/ calls? \$?\d/.test(t)?.16:/another|tops up|refills|lights/.test(t)?.3:c==='board'?.12:c==='head'?.12:/ checks?\.$/.test(t)?.04:0;
+  return / out of (chips|gold)\.$/.test(t)||c==='quest'?1:c==='sale'?.96:/ all in\.$/.test(t)?.95:c==='win'?.7:c==='raise'?.4:/ folds?\.$/.test(t)?.16:/ calls? \$?\d/.test(t)?.16:/another|tops up|refills|lights/.test(t)?.3:c==='board'?.12:c==='head'?.12:/ checks?\.$/.test(t)?.04:0;
 }
 // Shown when someone you spoke to has nothing usable to say, so they still react.
 const shrug=()=>`*${pick(['shrugs at','looks thoughtfully at','smiles quietly at','raises an eyebrow at'])} ${cfg.name||BLANK.name}*`;
@@ -2015,6 +2082,8 @@ function openCard(i){
     }
     $('clooks').textContent=c.looks;$('cstory').textContent=storyOf(p);
   }
+  const quest=you&&M.family&&g.quests?.[0]||[];$('cquest').hidden=!quest.length;
+  $('cquestlist').replaceChildren(...quest.map(q=>{const w=questItem(q),has=!w?'':!w.at?'You have it.':w.at===q.of?'':`${ownerOf(w.at)} has it now.`;return el('div','',`Get the ${q.item} from ${ownerOf(q.of)}. ${has} ${w?taleOf(w):''}`)}),...(quest.length?[el('small','',g.won?'Mission complete!':quest.length>1?'Hold both at once to win the night.':'Get it to win the night.')]:[]));
   const mine=g.bonds.filter(r=>[r.a,r.b].includes('You'));
   const lines=you?mine.map(r=>between(r,'You',r.a==='You'?r.b:r.a))
     :[between(bondOf('You',p.name),'You',p.name),...g.bonds.filter(r=>[r.a,r.b].includes(p.name)&&![r.a,r.b].includes('You')).map(bystander)];
@@ -2115,6 +2184,10 @@ function readGame(G,chars,player,int,str){
       });
       need(new Set(g.wear.map(w=>w.of+w.item)).size===g.wear.length||g.wear.filter(w=>w.of).length===new Set(g.wear.filter(w=>w.of).map(w=>w.of+w.item)).size);
       need(players.every((p,i)=>cashOf(g,i)>=0)&&(g.street!=='idle'||!g.wear.some(w=>w.pot)));
+      if(APP.endsWith('-family')&&Array.isArray(G.quests)&&G.quests.length===6){
+        g.quests=G.quests.map(l=>(Array.isArray(l)?l:[]).filter(q=>g.wear.some(w=>w.of===q?.of&&w.item===q?.item)).slice(0,2).map(q=>({of:q.of,item:q.item})));
+        g.done=(Array.isArray(G.done)?G.done:[]).filter(i=>int(i,0,5));g.won=!!G.won;g.wonSeen=!!G.wonSeen;
+      }
       if(g.street==='idle')g.soldFor=G.offer||G.market?.length?g.hand-1:g.hand; // ask an unanswered offer again
     }
     const all=[...g.deck,...g.board,...players.flatMap(p=>p.cards)];need(new Set(all).size===all.length);
