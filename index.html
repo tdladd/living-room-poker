@@ -785,6 +785,7 @@ function deal(g){
     if(!ok.length){const other=free.findIndex(s=>!s.freeJob&&!s.want);if(other>=0){p.story=free.splice(other,1)[0].id;p.someone=undefined}continue}
     if(!ok.some(o=>o.name===p.someone))p.someone=pick(ok).name;
   }
+  nature(g);
   for(const p of cast)p.someone??=pick(cast.filter(o=>o!==p)).name;
   g.night??=[];g.recent??=[];g.bonds??=makeBonds(g);g.partner??='';g.facts??=[];g.unread??=[];if(!g.wear)dressAll(g);
   // Long speeches from before comments were kept short still show in the log, but no longer set the style.
@@ -793,7 +794,38 @@ function deal(g){
 // 0 sober to 3 drunk
 const drunk=p=>Math.min(3,Math.floor(p.drinks/(2+2*p.tolerance)));
 function pour(g){
-  for(const p of g.players.slice(1))if(Math.random()<(p.cards.length?.15:.22)){const kid=CAST.find(c=>c.name===p.name)?.child;if(!kid)p.drinks++;say(g,`${p.name} ${pick(kid?M.kidPours:M.pours)}.`)}
+  for(const p of g.players.slice(1)){
+    if(M.family&&p.drinks&&Math.random()<.06)p.drinks--; // it wears off slowly
+    if(Math.random()<(p.cards.length?.15:.22)){const kid=CAST.find(c=>c.name===p.name)?.child,what=pick(kid?M.kidPours:M.pours);if(!kid&&!/pipe/.test(what))p.drinks++;say(g,`${p.name} ${what}.`)}
+  }
+  nature(g,true);
+}
+// ---- stats, in family mode ----
+// Wits is card skill, Nerve is boldness and calm, Charm is talk and acting, Might is holding one's ale. Luck never touches the cards.
+// Ale dulls wits and calm, and makes people bolder and chattier.
+const MERRY=['','a little merry','quite merry','thoroughly fuddled'];
+const band=(v,...tops)=>{const k=tops.findIndex(t=>v<=t);return k<0?tops.length:k};
+function statsNow(p){
+  const s=CAST.find(c=>c.name===p.name).stats,d=drunk(p);
+  return {Might:s.Might,Wits:Math.max(3,s.Wits-2*d),Nerve:Math.min(18,s.Nerve+2*d),Charm:Math.min(18,s.Charm+d),Luck:s.Luck,calm:Math.max(1,s.Nerve-2*d)};
+}
+function nature(g,tell){
+  if(!M.family)return;
+  for(const p of g.players.slice(1)){
+    p.tolerance=band(CAST.find(c=>c.name===p.name).stats.Might,8,12);
+    const s=statsNow(p),d=drunk(p);
+    p.skill=['beginner','intermediate','advanced'][band(s.Wits,8,12)];p.risk=band(s.Nerve,7,9,11,13);p.chatty=band(s.Charm,8,12);
+    p.face=s.calm<=8?s.Charm>=11?'bad actor':'naive':s.Charm>=13&&s.Wits>=13?'pro':s.Charm>=12?s.Wits<=8?'bad actor':'good actor':'stoic';
+    if(tell&&d>(p.merry||0))say(g,`${p.name} is looking ${MERRY[d]}.`);
+    p.merry=d;
+  }
+}
+// How someone stands up to being needled about their cards.
+function underPressure(p){
+  const s=statsNow(p);
+  return `Your nature, out of 18, where 10 is average: ${STATS.map(k=>`${k} ${s[k]}`).join(', ')}. Let it show in how you talk. When someone needles you about your cards or asks if you are bluffing: ${
+    s.calm<=8?'you rattle easily. You stammer, deny it too fast or fidget, so a careful listener can tell the truth.':s.calm>=13?'it does not rattle you at all.':'you mostly keep your calm, though a well-aimed question can throw you for a moment.'} ${
+    s.Wits<=8?'You are easily tricked, and a clever question gets you to say more than you meant to.':s.Wits>=13?'You see a trick question coming and turn it back on them.':''}`.trim();
 }
 
 // ---- characters written by the player, from an adult mode pack ----
@@ -936,7 +968,7 @@ const FAMILY_MODE={
     open:'You are {name} ({who}), an invented character in Tolkien\'s Middle-earth, playing No-Limit Texas Hold\'em for gold in the common room of a wayside inn, late in the Third Age. Stay in character.',
     kid:'You are a child, and you act and talk like one: curious, bold, easily delighted. You drink cider or cordial, never ale, wine or mead, and you never smoke. The grown-ups look out for you.',
     manner:'Your manner: {voice} Let it show in what you say, never in long or fancy sentences. You may use a turn of phrase from your people now and then, but you talk like someone at a tavern table, not like a book.',
-    drunk0:'',drunk1:'You have had a mug or two and are a little merry.',drunk2:'You are quite merry. Your poker face slips now and then.',drunk3:'You have had more than enough. You are silly, sleepy and too honest about your cards and feelings.',
+    drunk0:'',drunk1:'You have had a few mugs and are a little merry. You talk a bit more freely.',drunk2:'You are quite merry. Your poker face slips now and then.',drunk3:'You have had more than enough. You are silly, sleepy and too honest about your cards and feelings.',
     also:'Also at the table:',
     strangers:'You and {me} met on the road only today.',
     ties:'Let what is between you and each person show in how you talk to them. Keep a secret one to hints in front of the others unless you choose to let it out. These can change with what gets said tonight.',
@@ -1600,6 +1632,7 @@ function persona(g,p,confess){
     `${p.told?'Your secret, which you have now admitted to everyone':confess?'Your secret, which you are about to admit':'Your secret, which you never state outright'}: ${fill(s.secret)}`,
     T('manner',{voice:s.voice}),
     `How you handle your poker face: ${FACES[p.face]}`,
+    M.family?underPressure(p):'',
     T('drunk'+drunk(p)),
     `${T('also')}\n${others.join('\n')}\n- ${me}. ${cfg.about} ${T('Wearing')}: ${outfit(g,0)}.${lost(0)}${myTales()}${g.facts.length?' Known: '+g.facts.join(' '):''}`,
     between(bondOf(p.name,'You'),p.name,'You')?`Between you and ${me}: ${between(bondOf(p.name,'You'),p.name,'You')}`:T('strangers',{me}),
@@ -1617,10 +1650,11 @@ function feeling(g,i){
 function scene(g,i,why,off,brief){
   const told=l=>l[1]==='chat'&&!l[3]&&!(brief&&l[2]!=='You'&&count(l[0])>LIMIT.hand);
   const p=g.players[i],me=cfg.name||BLANK.name,nm=o=>o===g.players[0]?me:o.name,[sb,bb]=blinds(g),on=g.street!=='idle';
+  const how=on&&p.cards.length&&!p.folded?feeling(g,i):'';
   const own=!p.cards.length&&p.stack?'You are waiting for the next hand to be dealt.':!p.cards.length?T('ownOut',{left:outfit(g,i),shy:g.wear.some(w=>w.of===i&&w.at!==i)?T('shy'):''})
     :!on?'The hand is over.'
     :p.folded?'You folded this hand.'
-    :`Your hidden cards: ${p.cards.map(cardText).join(' ')}. You privately think your hand is ${feeling(g,i)}.`;
+    :`Your hidden cards: ${p.cards.map(cardText).join(' ')}. You privately think your hand is ${how}.${!M.family?'':p.aggr&&how==='weak'?' You have been raising anyway, so you are bluffing. Never say so outright, but let it show as much as your nature and poker face would.':p.aggr&&how!=='so-so'?' You have been raising because you mean it.':''}`;
   // mark where each hand began, so nobody mistakes talk about an earlier hand for this one
   const from=g.log.indexOf(g.log.filter(told).slice(-16)[0]),lines=from<0?[]:g.log.slice(from).filter(l=>told(l)||l[1]==='head').map(l=>l[1]==='head'?`(${l[0].match(/^Hand \d+/)?.[0]||'A new hand'} begins)`:`${l[2]==='You'?me:l[2]}: ${l[0]}`);
   const table=g.offer?.item?`On the table right now: ${offerText(g.offer)}. Nothing is agreed.`:'';
@@ -1975,7 +2009,10 @@ function openCard(i){
   if(you){$('cbasic').textContent='You';$('cstory').textContent=cfg.about||'Nothing yet. You can describe yourself in Settings.'}
   else{
     const c=CAST.find(x=>x.name===p.name);
-    const t=who(c);$('cbasic').textContent=(c.byname?c.byname[0].toUpperCase()+c.byname.slice(1)+'. ':'')+t[0].toUpperCase()+t.slice(1);if(c.stats)$('cstats').textContent=STATS.map(x=>`${x} ${c.stats[x]}`).join(' · ');
+    const t=who(c);$('cbasic').textContent=(c.byname?c.byname[0].toUpperCase()+c.byname.slice(1)+'. ':'')+t[0].toUpperCase()+t.slice(1);if(c.stats){
+      const now=statsNow(p);$('cstats').textContent=STATS.map(x=>`${x} ${c.stats[x]}${now[x]!==c.stats[x]?` → ${now[x]}`:''}`).join(' · ')+(drunk(p)?`. ${p.name} is ${MERRY[drunk(p)]}.`:'');
+      $('cstats').append(el('small','','Wits is card skill. Nerve is boldness and calm. Charm is talk and acting. Might is holding ale. Luck is just luck.'));
+    }
     $('clooks').textContent=c.looks;$('cstory').textContent=storyOf(p);
   }
   const mine=g.bonds.filter(r=>[r.a,r.b].includes('You'));
