@@ -82,6 +82,7 @@ button[aria-pressed=true]{outline:2px solid var(--brass);background:#6a4d2a}
 #log .win{font-weight:600;color:var(--brass)}
 #log .head{margin-top:8px;font-family:var(--display);color:var(--ink)}
 #log .board{color:#9fd0bb}
+#log .mine{color:var(--ink)}
 #controls{position:relative;display:flex;flex-direction:column;gap:4px}
 .btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
 .deal{grid-template-columns:3fr 1fr;gap:14px}
@@ -371,8 +372,32 @@ function dealStreet(g){
   for(const p of g.players){p.bet=0;p.acted=false;if(!p.folded&&p.stack>0)p.last=''}
   g.currentBet=0;g.minRaise=blinds(g)[1];
   say(g,`The ${g.street}: ${g.board.map(cardText).join(' ')}`,'board');
+  const me=g.players[0];if(!me.folded&&me.cards.length)g.log.at(-1)[2]=myHand(me.cards,g.board); // kept beside the line, so the others are never told
   g.turn=-1;
   advance(g,g.button);
+}
+// What you hold with the shared cards, and what the next card could make of it.
+const RANKS=['2','3','4','5','6','7','8','9','10','jack','queen','king','ace'],SUITS=['club','diamond','heart','spade'];
+const aCard=r=>(/^(8|ace)$/.test(RANKS[r])?'an ':'a ')+RANKS[r],either=l=>l.length>1?l.slice(0,-1).join(', ')+' or '+l.at(-1):l[0];
+function myHand(cards,board){
+  const all=[...cards,...board],v=evaluate(all),b=evaluate(board),cat=x=>Math.floor(x/371293),k=x=>i=>Math.floor(x/13**(4-i))%13,R=k(v),B=k(b),c=cat(v),s=r=>RANKS[r]+'s';
+  const have=[`${RANKS[R(0)]} high`,`a pair of ${s(R(0))}`,`two pair, ${s(R(0))} and ${s(R(1))}`,`three ${s(R(0))}`,`a straight, up to the ${RANKS[R(0)]}`,'a flush',`a full house, ${s(R(0))} and ${s(R(1))}`,`four ${s(R(0))}`,`a straight flush, up to the ${RANKS[R(0)]}`][c];
+  // the same thing made by the shared cards alone belongs to everyone
+  const shared=c&&(c===cat(b)&&(c>3&&c!==7?v===b:R(0)===B(0)&&(c!==2||R(1)===B(1))));
+  let out=`You have ${have}${shared?', but it is all on the table':''}.`;
+  if(board.length<5){
+    const by={};
+    for(let x=0;x<52;x++)if(!all.includes(x)){const n=cat(evaluate([...all,x]));if(n>c&&n>2&&n>cat(evaluate([...board,x])))(by[n]??=[]).push(x)}
+    const ranks=l=>[...new Set(l.map(x=>x>>2))].sort((a,b)=>a-b),names=l=>either(ranks(l).map(aCard)),say=[];
+    if(by[8])say.push(`${either(by[8].map(x=>`the ${RANKS[x>>2]} of ${SUITS[x&3]}s`))} would give you a straight flush`);
+    if(by[5])say.push(`another ${SUITS[by[5][0]&3]} would give you a flush`);
+    if(by[4])say.push(`${names(by[4])} would give you a straight`);
+    if(by[6])say.push(`${names(by[6])} would give you a full house`);
+    if(by[7]&&c===3)say.push(`the last ${RANKS[by[7][0]>>2]} would give you four of a kind`);
+    if(!say.length&&by[3])say.push(`another ${RANKS[by[3][0]>>2]} would give you three of a kind`);
+    if(say.length){const t=say.slice(0,2).join(', and ');out+=` ${t[0].toUpperCase()+t.slice(1)}.`}
+  }
+  return out;
 }
 const cardText=c=>'23456789TJQKA'[c>>2].replace('T','10')+'♣♦♥♠'[c&3];
 function legal(g,i){
@@ -660,6 +685,7 @@ function logLine([t,c,who]){
   if(c!=='chat'){
     const n=c==='win'||c==='note'||c==='fact'?null:t.match(/^([A-Z][a-z]+)(?= )/)?.[1],p=el('p',c);
     if(n&&COLOR[n])p.append(tint('span',n,n),t.slice(n.length));else p.textContent=t;
+    if(c==='board'&&who)p.append(' ',el('span','mine',who));
     return p;
   }
   const p=tint('p',who,undefined,'chat'),act=who!=='You'&&t.match(/^\*+([^*]+)\*+[.!]?$/);
@@ -2168,7 +2194,7 @@ function readGame(G,chars,player,int,str){
       result:G.result?{show:!!G.result.show}:null,facts:player.facts,partner:NAMES.includes(G.partner)?G.partner:'',
       night:(G.night||[]).slice(-8).map(t=>str(t,200)),recent:(G.recent||[]).slice(-3).map(t=>str(t,400)),
       unread:(G.unread||[]).slice(-40).filter(x=>x?.[0]==='You'||NAMES.includes(x?.[0])).map(x=>[x[0],str(x[1],1500)]),
-      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],1500),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:[])]).filter(l=>l[1]!=='pic')};
+      log:G.log.slice(-300).filter(Array.isArray).map(l=>[str(l[0],1500),/^[a-z]*$/.test(l[1])?l[1]:'',...(l[1]==='chat'?[l[2]==='You'||NAMES.includes(l[2])?l[2]:'You',...(l[3]==='old'?['old']:[])]:l[1]==='board'&&l[2]?[str(l[2],300)]:[])]).filter(l=>l[1]!=='pic')};
     if(G.short)g.short=true;
     if(Array.isArray(G.sold))g.sold=G.sold.filter(i=>Number.isInteger(i)&&i>=0&&i<6).slice(0,6);
     if(G.hold)g.hold=true;
